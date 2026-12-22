@@ -1,0 +1,106 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: #0F172A;
+    background-color: #F8FAFC;
+    overflow-x: clip;
+    transition: background-color 200ms ease, color 200ms ease;
+  }
+
+  html.dark body {
+    color: #F1F5F9;
+    background-color: #070D1A;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@keyframes sun-corona-pulse {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.08) rotate(15deg);
+    opacity: 1;
+  }
+}
+
+@keyframes sun-ray-rotate {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes energy-dash-flow {
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+@keyframes panel-shimmer {
+  0%, 100% {
+    opacity: 0.15;
+    transform: translateX(-100%);
+  }
+  50% {
+    opacity: 0.55;
+    transform: translateX(100%);
+  }
+}
+
+@keyframes float-gentle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-sun-corona {
+  animation: sun-corona-pulse 4s ease-in-out infinite;
+}
+
+.animate-sun-rays {
+  animation: sun-ray-rotate 32s linear infinite;
+}
+
+.animate-energy-flow {
+  stroke-dasharray: 8 8;
+  animation: energy-dash-flow 1.1s linear infinite;
+}
+
+.animate-energy-flow-fast {
+  stroke-dasharray: 8 8;
+  animation: energy-dash-flow 0.55s linear infinite;
+}
+
+.animate-energy-flow-slow {
+  stroke-dasharray: 8 8;
+  animation: energy-dash-flow 2.2s linear infinite;
+}
+
+.animate-float-gentle {
+  animation: float-gentle 4.5s ease-in-out infinite;
+}
