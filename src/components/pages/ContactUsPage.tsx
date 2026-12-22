@@ -25,11 +25,21 @@ import {
   buildWhatsAppLink,
   DEFAULT_CONTACT_RECIPIENT_EMAIL
 } from '../../utils/contactBranchHelper';
+import {
+  localizeCompanyAddress,
+  localizeGeoBranch,
+  localizeOperatingHours
+} from '../../data/englishContentTranslations';
 
 interface ContactUsPageProps {
   cmsState: AppCmsState;
   onNavigate: (page: PublicPageRoute) => void;
-  onSubmitLead: (lead: Omit<CustomerLead, 'id' | 'createdAt' | 'status'>) => void;
+  onSubmitLead: (
+    lead: Omit<CustomerLead, 'id' | 'createdAt' | 'status'> & {
+      id?: string;
+      createdAt?: string;
+    }
+  ) => void;
 }
 
 export const ContactUsPage: React.FC<ContactUsPageProps> = ({
@@ -65,7 +75,9 @@ export const ContactUsPage: React.FC<ContactUsPageProps> = ({
   const recipientEmail =
     (cmsState.siteSettings.email || '').trim() || DEFAULT_CONTACT_RECIPIENT_EMAIL;
 
-  const filteredBranches = cmsState.geoBranches.filter(
+  const localizedBranches = cmsState.geoBranches.map((b) => localizeGeoBranch(b, lang));
+
+  const filteredBranches = localizedBranches.filter(
     (b) =>
       b.city.toLowerCase().includes(branchSearch.toLowerCase()) ||
       b.province.toLowerCase().includes(branchSearch.toLowerCase()) ||
@@ -73,8 +85,8 @@ export const ContactUsPage: React.FC<ContactUsPageProps> = ({
   );
 
   const activeGeoBranch =
-    cmsState.geoBranches.find((b) => b.id === selectedGeoBranchId) ||
-    cmsState.geoBranches[0];
+    localizedBranches.find((b) => b.id === selectedGeoBranchId) ||
+    localizedBranches[0];
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -95,8 +107,10 @@ export const ContactUsPage: React.FC<ContactUsPageProps> = ({
         ? cmsState.calculatorConfig.pricePerKwpOffGrid
         : cmsState.calculatorConfig.pricePerKwpOnGrid;
     const estimatedInvestmentIdr = Math.round(recommendedKwp * pricePerKwp);
-    const cleanCompany = companyOrHome.trim() || 'Hunian / Perusahaan';
-    const cleanNotes = notes.trim() || 'Permintaan konsultasi dari halaman Kontak Kami.';
+    const cleanCompany = companyOrHome.trim() || t('Hunian / Perusahaan', 'Home / Company');
+    const cleanNotes =
+      notes.trim() ||
+      t('Permintaan konsultasi dari halaman Kontak Kami.', 'Consultation request from Contact Us page.');
 
     try {
       const response = await fetch('/api/contact-email', {
@@ -119,7 +133,12 @@ export const ContactUsPage: React.FC<ContactUsPageProps> = ({
       });
 
       const result = (await response.json().catch(() => null)) as
-        | { ok?: boolean; error?: string; recipient?: string }
+        | {
+            ok?: boolean;
+            error?: string;
+            recipient?: string;
+            lead?: { id?: string; createdAt?: string };
+          }
         | null;
 
       if (!response.ok || !result?.ok) {
@@ -134,6 +153,8 @@ export const ContactUsPage: React.FC<ContactUsPageProps> = ({
       }
 
       onSubmitLead({
+        id: result.lead?.id,
+        createdAt: result.lead?.createdAt,
         fullName: fullName.trim(),
         companyOrHome: cleanCompany,
         phone: phone.trim(),
@@ -228,7 +249,7 @@ export const ContactUsPage: React.FC<ContactUsPageProps> = ({
                     {t('ALAMAT KANTOR PUSAT', 'HEAD OFFICE ADDRESS')}
                   </div>
                   <div className="text-sm font-semibold text-white mt-1 leading-relaxed">
-                    {cmsState.siteSettings.address}
+                    {localizeCompanyAddress(cmsState.siteSettings.address, lang)}
                   </div>
                 </div>
               </div>
@@ -262,7 +283,7 @@ export const ContactUsPage: React.FC<ContactUsPageProps> = ({
                     {cmsState.siteSettings.email}
                   </div>
                   <div className="text-xs text-slate-400 mt-1">
-                    {cmsState.siteSettings.operatingHours}
+                    {localizeOperatingHours(cmsState.siteSettings.operatingHours, lang)}
                   </div>
                 </div>
               </div>
@@ -411,8 +432,8 @@ export const ContactUsPage: React.FC<ContactUsPageProps> = ({
                     onChange={(e) => setCity(e.target.value)}
                     className="w-full rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-2.5 text-sm bg-white dark:bg-slate-950 text-slate-900 dark:text-white focus:border-amber-500 focus:outline-none"
                   >
-                    {cmsState.geoBranches.map((b) => (
-                      <option key={b.id} value={b.city}>
+                    {localizedBranches.map((b, idx) => (
+                      <option key={b.id} value={cmsState.geoBranches[idx]?.city || b.city}>
                         {b.city}
                       </option>
                     ))}
@@ -591,7 +612,7 @@ export const ContactUsPage: React.FC<ContactUsPageProps> = ({
                           className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition-colors"
                         >
                           <PhoneCall className="w-3.5 h-3.5" />
-                          <span>Chat WA</span>
+                          <span>{t('Chat WA', 'Chat WhatsApp')}</span>
                         </a>
                       </td>
                     </tr>
@@ -621,13 +642,15 @@ export const ContactUsPage: React.FC<ContactUsPageProps> = ({
 
               <div className="lg:col-span-4 flex flex-col gap-2.5">
                 <div className="p-4 rounded-2xl bg-slate-900 border border-slate-800 text-xs space-y-1">
-                  <div className="text-slate-400">Koordinat Geografis Schema.org:</div>
+                  <div className="text-slate-400">
+                    {t('Koordinat Geografis Schema.org:', 'Schema.org Geographic Coordinates:')}
+                  </div>
                   <div className="font-mono-num font-bold text-amber-400">
                     Lat: {activeGeoBranch.coordinates.lat}, Lng:{' '}
                     {activeGeoBranch.coordinates.lng}
                   </div>
                   <div className="text-slate-300">
-                    WhatsApp Cabang: <strong>{activeGeoBranch.whatsapp}</strong>
+                    {t('WhatsApp Cabang:', 'Branch WhatsApp:')} <strong>{activeGeoBranch.whatsapp}</strong>
                   </div>
                 </div>
               </div>

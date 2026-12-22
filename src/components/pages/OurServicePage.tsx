@@ -17,6 +17,11 @@ import { AppCmsState, PublicPageRoute } from '../../types/solar';
 import { AnimatedPageHeader } from '../AnimatedPageHeader';
 import { useLanguage } from '../../context/LanguageContext';
 import { getLocalizedCopyText } from '../../utils/siteCopyHelper';
+import {
+  localizeArticle,
+  localizeFaq,
+  localizeService
+} from '../../data/englishContentTranslations';
 
 interface OurServicePageProps {
   cmsState: AppCmsState;
@@ -27,7 +32,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
   cmsState,
   onNavigate
 }) => {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const c = (key: string) => getLocalizedCopyText(cmsState.siteCopy, cmsState.siteCopyEn, lang, key);
   const [selectedServiceIdx, setSelectedServiceIdx] = useState<number>(1); // default Hybrid
   const [openFaqId, setOpenFaqId] = useState<string>(
@@ -41,7 +46,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
       subtitle: c('services.pillar1.subtitle'),
       description: c('services.pillar1.desc'),
       icon: Award,
-      metric: 'Mitra Resmi Brand Global'
+      metric: t('Mitra Resmi Brand Global', 'Official Global Brand Partner')
     },
     {
       number: '02',
@@ -49,7 +54,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
       subtitle: c('services.pillar2.subtitle'),
       description: c('services.pillar2.desc'),
       icon: Wrench,
-      metric: '263 Titik Servis Nasional'
+      metric: t('263 Titik Servis Nasional', '263 Nationwide Service Points')
     },
     {
       number: '03',
@@ -57,7 +62,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
       subtitle: c('services.pillar3.subtitle'),
       description: c('services.pillar3.desc'),
       icon: Users,
-      metric: 'Sejak 2008 (>14–18 Thn)'
+      metric: t('Sejak 2008 (>14–18 Thn)', 'Since 2008 (>14–18 Yrs)')
     },
     {
       number: '04',
@@ -73,12 +78,14 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
       subtitle: c('services.pillar5.subtitle'),
       description: c('services.pillar5.desc'),
       icon: FileCheck,
-      metric: 'PLTS Legal & Aman'
+      metric: t('PLTS Legal & Aman', 'Licensed & Safe Solar PV')
     }
   ];
 
-  const activeService =
-    cmsState.services[selectedServiceIdx] || cmsState.services[0];
+  const localizedServices = cmsState.services.map((srv) => localizeService(srv, lang));
+  const activeService = localizedServices[selectedServiceIdx] || localizedServices[0];
+  const localizedArticles = cmsState.articles.map((art) => localizeArticle(art, lang));
+  const localizedFaqs = cmsState.faqs.map((f) => localizeFaq(f, lang));
 
   return (
     <div>
@@ -143,7 +150,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
                       <Icon className="w-6 h-6" />
                     </div>
                     <span className="text-xs font-mono-num font-bold text-amber-700 dark:text-amber-400">
-                      PILAR #{pillar.number} · {pillar.metric}
+                      {t('PILAR', 'PILLAR')} #{pillar.number} · {pillar.metric}
                     </span>
                   </div>
 
@@ -160,7 +167,12 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
 
                 <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>Terverifikasi PT. Primalayan Citra Mandiri</span>
+                  <span>
+                    {t(
+                      'Terverifikasi PT. Primalayan Citra Mandiri',
+                      'Verified by PT. Primalayan Citra Mandiri'
+                    )}
+                  </span>
                 </div>
               </div>
             );
@@ -217,7 +229,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
 
             {/* System Selector Buttons */}
             <div className="flex flex-wrap gap-2">
-              {cmsState.services.map((srv, idx) => (
+              {localizedServices.map((srv, idx) => (
                 <button
                   key={srv.id}
                   type="button"
@@ -240,7 +252,8 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <span className="text-xs font-mono-num font-bold text-amber-700">
-                    SKEMA ANIMASI SISTEM · {activeService.efficiencyBadge.toUpperCase()}
+                    {t('SKEMA ANIMASI SISTEM', 'ANIMATED SYSTEM SCHEMATIC')} ·{' '}
+                    {activeService.efficiencyBadge.toUpperCase()}
                   </span>
                   <h3 className="text-xl font-extrabold text-slate-900 mt-0.5">
                     {activeService.title}
@@ -253,7 +266,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
                 viewBox="0 0 680 340"
                 className="w-full h-auto rounded-2xl bg-[#E0F2FE] border border-sky-200 shadow-inner"
                 role="img"
-                aria-label={`Skema Animasi ${activeService.title}`}
+                aria-label={t(`Skema Animasi ${activeService.title}`, `Animated Schematic: ${activeService.title}`)}
                 data-testid="service-solar-schematic"
               >
                 <defs>
@@ -296,7 +309,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
                   />
                   <circle cx="0" cy="0" r="19" fill="#FFFBEB" stroke="#F59E0B" strokeWidth="3.2" />
                   <text x="0" y="62" textAnchor="middle" fill="#92400E" fontSize="10" fontWeight="800">
-                    SINAR MATAHARI
+                    {t('SINAR MATAHARI', 'SUNLIGHT')}
                   </text>
                 </g>
 
@@ -328,10 +341,10 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
                   <line x1="94" y1="0" x2="94" y2="74" stroke="#93C5FD" strokeOpacity="0.35" />
                   <line x1="0" y1="37" x2="140" y2="37" stroke="#93C5FD" strokeOpacity="0.35" />
                   <text x="70" y="32" textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800">
-                    PANEL GRADE A
+                    {t('PANEL GRADE A', 'GRADE A PANELS')}
                   </text>
                   <text x="70" y="52" textAnchor="middle" fill="#FEF08A" fontSize="10" fontWeight="700">
-                    Tier-1 (+/- 25 Thn)
+                    {t('Tier-1 (+/- 25 Thn)', 'Tier-1 (+/- 25 Yrs)')}
                   </text>
                 </g>
 
@@ -346,7 +359,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
                   className="animate-energy-flow-fast"
                 />
                 <text x="375" y="61" textAnchor="middle" fill="#92400E" fontSize="9.5" fontWeight="800">
-                  ARUS DC
+                  {t('ARUS DC', 'DC POWER')}
                 </text>
 
                 {/* Smart Inverter Node */}
@@ -362,10 +375,10 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
                     strokeWidth="2.5"
                   />
                   <text x="87" y="32" textAnchor="middle" fill="#0F172A" fontSize="11" fontWeight="800">
-                    INVERTER TIER-1
+                    {t('INVERTER TIER-1', 'TIER-1 INVERTER')}
                   </text>
                   <text x="87" y="52" textAnchor="middle" fill="#047857" fontSize="10" fontWeight="700">
-                    Garansi 5 Thn + App HP
+                    {t('Garansi 5 Thn + App HP', '5-Yr Warranty + Live App')}
                   </text>
                 </g>
 
@@ -407,7 +420,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
                     strokeWidth="2.5"
                   />
                   <text x="80" y="32" textAnchor="middle" fill="#0F172A" fontSize="11" fontWeight="800">
-                    BATERAI LITHIUM
+                    {t('BATERAI LITHIUM', 'LITHIUM BATTERY')}
                   </text>
                   <text
                     x="80"
@@ -422,8 +435,8 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
                     fontWeight="700"
                   >
                     {activeService.slug === 'hybrid' || activeService.slug === 'off-grid'
-                      ? 'AKTIF: Backup Siang/Malam'
-                      : 'Opsional (Tanpa Baterai)'}
+                      ? t('AKTIF: Backup Siang/Malam', 'ACTIVE: Day/Night Backup')
+                      : t('Opsional (Tanpa Baterai)', 'Optional (Battery-Free)')}
                   </text>
                 </g>
 
@@ -447,16 +460,18 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
                     strokeWidth="2.5"
                   />
                   <text x="97" y="32" textAnchor="middle" fill="#0F172A" fontSize="11" fontWeight="800">
-                    BEBAN RUMAH / GEDUNG
+                    {t('BEBAN RUMAH / GEDUNG', 'BUILDING / HOME LOAD')}
                   </text>
                   <text x="97" y="52" textAnchor="middle" fill="#0369A1" fontSize="10" fontWeight="700">
-                    AC, Lampu, Server &amp; Mesin
+                    {t('AC, Lampu, Server & Mesin', 'HVAC, Lighting, Servers & Plant')}
                   </text>
                 </g>
               </svg>
 
               <div className="p-4 rounded-2xl bg-white border border-sky-200 text-xs text-slate-700 shadow-xs">
-                <strong className="text-amber-700">Sangat Cocok Untuk:</strong>{' '}
+                <strong className="text-amber-700">
+                  {t('Sangat Cocok Untuk:', 'Ideal For:')}
+                </strong>{' '}
                 {activeService.idealFor}
               </div>
             </div>
@@ -465,10 +480,13 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
             <div className="lg:col-span-5 bg-slate-900 rounded-3xl border border-amber-500/40 p-6 sm:p-8 space-y-5">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-bold text-amber-400">
-                  MULAI {activeService.startingCapacityKwp} KWP
+                  {t('MULAI', 'FROM')} {activeService.startingCapacityKwp} KWP
                 </span>
                 <span className="font-mono-num text-emerald-400 font-semibold">
-                  Garansi Performa {activeService.warrantyYears} Tahun
+                  {t(
+                    `Garansi Performa ${activeService.warrantyYears} Tahun`,
+                    `${activeService.warrantyYears}-Year Performance Warranty`
+                  )}
                 </span>
               </div>
 
@@ -481,7 +499,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
 
               <div className="space-y-2.5 pt-2 border-t border-slate-800">
                 <div className="text-xs font-bold text-amber-400">
-                  TAHAPAN CARA KERJA SISTEM:
+                  {t('TAHAPAN CARA KERJA SISTEM:', 'HOW THE SYSTEM WORKS:')}
                 </div>
                 {activeService.howItWorks.map((step, i) => (
                   <div key={i} className="flex items-start gap-2.5 text-xs text-slate-200">
@@ -495,7 +513,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
 
               <div className="space-y-2 pt-2 border-t border-slate-800">
                 <div className="text-xs font-bold text-emerald-400">
-                  SPESIFIKASI KOMPONEN TIER-1:
+                  {t('SPESIFIKASI KOMPONEN TIER-1:', 'TIER-1 COMPONENT SPECIFICATIONS:')}
                 </div>
                 <ul className="space-y-1.5 text-xs text-slate-300">
                   {activeService.tier1Components.map((comp, i) => (
@@ -526,7 +544,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
             </div>
 
             <div className="space-y-4">
-              {cmsState.articles.map((article) => (
+              {localizedArticles.map((article) => (
                 <article
                   key={article.id}
                   className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-500/60 dark:hover:border-amber-400/60 transition-colors"
@@ -538,7 +556,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
                     <span aria-hidden="true">·</span>
                     <span>{article.publishedDate}</span>
                     <span aria-hidden="true">·</span>
-                    <span>{article.readTimeMinutes} menit baca</span>
+                    <span>{article.readTimeMinutes} {t('menit baca', 'min read')}</span>
                   </div>
                   <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1.5">
                     {article.title}
@@ -563,7 +581,7 @@ export const OurServicePage: React.FC<OurServicePageProps> = ({
             </div>
 
             <div className="space-y-3">
-              {cmsState.faqs.map((faq) => {
+              {localizedFaqs.map((faq) => {
                 const isOpen = openFaqId === faq.id;
                 return (
                   <div

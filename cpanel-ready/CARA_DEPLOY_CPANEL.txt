@@ -1,0 +1,45 @@
+PANDUAN DEPLOY PRIMA SOLAR ENERGI DI CPANEL (FOLDER SIAP UPLOAD - TANPA ZIP)
+================================================================================
+
+Seluruh isi folder `cpanel-ready/` sudah ter-compile dan siap di-upload langsung
+tanpa perlu file ZIP dan tanpa perlu menjalankan build / terminal di cPanel.
+
+1. Buat database & user MySQL di menu "MySQL Databases" cPanel (beri All Privileges).
+   (Opsional: import database/primasolar_mysql_setup.sql via phpMyAdmin, atau
+   server akan membuat tabelnya otomatis saat pertama kali dijalankan.)
+
+2. Upload langsung seluruh isi folder `cpanel-ready/` ini ke folder aplikasi Anda di cPanel
+   (contoh: /home/primasolar/primalayansolarenergi) menggunakan File Manager atau FTP/FileZilla.
+   Pastikan struktur di dalam folder aplikasi Anda berisi:
+   - server.mjs
+   - package.json
+   - .env.example
+   - database/primasolar_mysql_setup.sql
+   - dist/ (beserta seluruh isinya)
+
+3. Buka menu "Setup Node.js App" di cPanel:
+   - Node.js version         : pilih 20.x atau 22.x
+   - Application mode        : Production
+   - Application root        : primalayansolarenergi
+   - Application URL         : pilih domain Anda
+   - Application startup file: server.mjs
+
+4. Tambahkan Environment Variables di halaman Setup Node.js App (atau buat file .env):
+   DB_HOST=localhost
+   DB_PORT=3306
+   DB_NAME=nama_database_cpanel_anda
+   DB_USER=nama_user_mysql_anda
+   DB_PASS=password_mysql_anda
+   CONTACT_RECIPIENT_EMAIL=primasolarenergy@datascrip.co.id
+   (Biarkan ADMIN_PASSWORD kosong agar password admin dapat diubah langsung
+    dari Admin Panel dan tersimpan permanen di database MySQL.)
+   (Tambahkan SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM untuk kirim email.)
+
+5. Klik "Create" / "Save", klik "Run NPM Install" (hanya 4 paket ringan, ~5 detik),
+   lalu klik "Restart". TIDAK perlu klik Run JS script: build!
+
+6. Akses Admin CMS (Tersembunyi dari menu publik):
+   - Buka langsung URL: https://domainanda.com/admin
+   - Username standar : adminprimalayan
+   - Password standar : adminprimalayan123
+   - Segera ubah username/password di menu "Keamanan & Password" dalam Admin CMS.

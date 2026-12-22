@@ -24,11 +24,11 @@ import { RealisticHeroSun, RealisticHeroSunDefs } from '../RealisticHeroSun';
 import { NormalizedBrandLogo } from '../NormalizedBrandLogo';
 import { getCopyEnText, getLocalizedCopyText } from '../../utils/siteCopyHelper';
 import { DEFAULT_BRAND_PARTNERS } from '../../utils/contactBranchHelper';
+import { localizeProject, localizeVideo } from '../../data/englishContentTranslations';
 
 interface HomePageProps {
   cmsState: AppCmsState;
   onNavigate: (page: PublicPageRoute) => void;
-  onOpenAdmin: () => void;
   onSubmitLead: (lead: Omit<CustomerLead, 'id' | 'createdAt' | 'status'>) => void;
 }
 
@@ -811,7 +811,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                 viewBox="0 0 600 360"
                 className="w-full h-auto rounded-2xl bg-[#E0F2FE] border border-sky-200 shadow-inner"
                 role="img"
-                aria-label="Diagram Animasi Spesifikasi Produk Prima Solar Energi"
+                aria-label={t(
+                  'Diagram Animasi Spesifikasi Produk Prima Solar Energi',
+                  'Prima Solar Energi Animated Product Specifications Diagram'
+                )}
                 data-testid="home-spec-solar-diagram"
               >
                 <defs>
@@ -1054,7 +1057,8 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {cmsState.videos.slice(0, 2).map((vid) => {
+            {cmsState.videos.slice(0, 2).map((rawVid) => {
+              const vid = localizeVideo(rawVid, lang);
               const isPlaying = playingVideoId === vid.id;
               return (
                 <div
@@ -1065,7 +1069,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     {isPlaying ? (
                       <iframe
                         src={`${vid.youtubeEmbedUrl}?autoplay=1`}
-                        title={tr(vid.title)}
+                        title={vid.title}
                         className="w-full h-full border-0"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
@@ -1078,7 +1082,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       >
                         <img
                           src={HERO_SOLAR_VILLA_IMG}
-                          alt={tr(vid.title)}
+                          alt={vid.title}
                           referrerPolicy="no-referrer"
                           className="w-full h-full object-cover opacity-55 group-hover:scale-105 transition-transform duration-500"
                         />
@@ -1098,10 +1102,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                     )}
                   </div>
                   <div className="p-6">
-                    <div className="text-xs font-bold text-amber-700 dark:text-amber-400">{tr(vid.category)}</div>
-                    <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1">{tr(vid.title)}</h3>
+                    <div className="text-xs font-bold text-amber-700 dark:text-amber-400">{vid.category}</div>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white mt-1">{vid.title}</h3>
                     <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-                      {tr(vid.description)}
+                      {vid.description}
                     </p>
                   </div>
                 </div>
@@ -1182,66 +1186,69 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {cmsState.projects.slice(0, 4).map((project) => (
-              <article
-                key={project.id}
-                className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900 flex flex-col justify-between group"
-              >
-                <div>
-                  <div className="relative h-60 overflow-hidden bg-slate-900">
-                    <img
-                      src={project.imageUrl || PROJECT_INDUSTRIAL_IMG}
-                      alt={tr(project.title)}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
-                    <div className="absolute bottom-4 left-5 right-5 flex items-center justify-between text-white">
-                      <div className="text-xs font-medium text-amber-300">
-                        {tr(project.clientType)} · {project.city} · {t('Sistem', 'System')} {project.systemType}
+            {cmsState.projects.slice(0, 4).map((rawProject) => {
+              const project = localizeProject(rawProject, lang);
+              return (
+                <article
+                  key={project.id}
+                  className="rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden bg-white dark:bg-slate-900 flex flex-col justify-between group"
+                >
+                  <div>
+                    <div className="relative h-60 overflow-hidden bg-slate-900">
+                      <img
+                        src={project.imageUrl || PROJECT_INDUSTRIAL_IMG}
+                        alt={project.title}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent" />
+                      <div className="absolute bottom-4 left-5 right-5 flex items-center justify-between text-white">
+                        <div className="text-xs font-medium text-amber-300">
+                          {project.clientType} · {project.city} · {t('Sistem', 'System')} {project.systemType}
+                        </div>
+                        <div className="text-sm font-extrabold font-mono-num">
+                          {project.capacityKwp} kWp
+                        </div>
                       </div>
-                      <div className="text-sm font-extrabold font-mono-num">
-                        {project.capacityKwp} kWp
-                      </div>
+                    </div>
+
+                    <div className="p-6">
+                      <h3 className="text-xl font-bold text-slate-900 dark:text-white">{project.title}</h3>
+                      <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
+                        {project.summary}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="p-6">
-                    <h3 className="text-xl font-bold text-slate-900 dark:text-white">{tr(project.title)}</h3>
-                    <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 leading-relaxed">
-                      {tr(project.summary)}
-                    </p>
+                  <div className="px-6 py-4 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                      <span className="text-slate-400 block">
+                        {t('Penghematan', 'Monthly Savings')}
+                      </span>
+                      <strong className="font-mono-num text-emerald-700 dark:text-emerald-400 font-bold">
+                        {formatRupiah(project.monthlySavingsIdr, lang)}/{t('bln', 'mo')}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block">
+                        {t('Reduksi Karbon', 'Carbon Reduction')}
+                      </span>
+                      <strong className="font-mono-num text-slate-900 dark:text-slate-100 font-bold">
+                        {project.co2ReducedTonPerYear} {t('Ton CO₂/thn', 'Tons CO₂/yr')}
+                      </strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block">
+                        {t('Komponen', 'Solar Module')}
+                      </span>
+                      <strong className="text-slate-800 dark:text-slate-200 truncate block">
+                        {project.panelBrand}
+                      </strong>
+                    </div>
                   </div>
-                </div>
-
-                <div className="px-6 py-4 bg-slate-50 dark:bg-slate-950 border-t border-slate-200 dark:border-slate-800 grid grid-cols-3 gap-2 text-xs">
-                  <div>
-                    <span className="text-slate-400 block">
-                      {t('Penghematan', 'Monthly Savings')}
-                    </span>
-                    <strong className="font-mono-num text-emerald-700 dark:text-emerald-400 font-bold">
-                      {formatRupiah(project.monthlySavingsIdr)}/{t('bln', 'mo')}
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block">
-                      {t('Reduksi Karbon', 'Carbon Reduction')}
-                    </span>
-                    <strong className="font-mono-num text-slate-900 dark:text-slate-100 font-bold">
-                      {project.co2ReducedTonPerYear} {t('Ton CO₂/thn', 'Tons CO₂/yr')}
-                    </strong>
-                  </div>
-                  <div>
-                    <span className="text-slate-400 block">
-                      {t('Komponen', 'Solar Module')}
-                    </span>
-                    <strong className="text-slate-800 dark:text-slate-200 truncate block">
-                      {project.panelBrand}
-                    </strong>
-                  </div>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         </div>
       </section>

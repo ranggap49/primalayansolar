@@ -11,7 +11,8 @@ import {
   Code2,
   X,
   Sun,
-  MessageSquareQuote
+  MessageSquareQuote,
+  KeyRound
 } from 'lucide-react';
 
 export type AdminSectionId =
@@ -24,7 +25,8 @@ export type AdminSectionId =
   | 'kalkulator-roi'
   | 'faq-schema'
   | 'seo-geo'
-  | 'php-mysql';
+  | 'php-mysql'
+  | 'keamanan-admin';
 
 interface AdminSidebarProps {
   activeSection: AdminSectionId;
@@ -138,6 +140,12 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
           label: 'Export PHP & MySQL',
           subtitle: 'Source Code & Database SQL',
           icon: Code2
+        },
+        {
+          id: 'keamanan-admin',
+          label: 'Keamanan & Password',
+          subtitle: 'Ubah Username & Password Admin',
+          icon: KeyRound
         }
       ]
     }

@@ -13,6 +13,11 @@ import { AppCmsState, BrochureItem, PublicPageRoute } from '../../types/solar';
 import { AnimatedPageHeader } from '../AnimatedPageHeader';
 import { useLanguage } from '../../context/LanguageContext';
 import { getLocalizedCopyText } from '../../utils/siteCopyHelper';
+import {
+  localizeBrochure,
+  localizeCompanyAddress,
+  localizeGeoBranch
+} from '../../data/englishContentTranslations';
 
 interface BrochurePageProps {
   cmsState: AppCmsState;
@@ -23,19 +28,50 @@ export const BrochurePage: React.FC<BrochurePageProps> = ({
   cmsState,
   onNavigate
 }) => {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const c = (key: string) => getLocalizedCopyText(cmsState.siteCopy, cmsState.siteCopyEn, lang, key);
   const [selectedBrochureId, setSelectedBrochureId] = useState<string>(
     cmsState.brochures[0]?.id || 'brc-1'
   );
   const [downloadFeedback, setDownloadFeedback] = useState<string>('');
 
+  const localizedBrochures = cmsState.brochures.map((b) => localizeBrochure(b, lang));
   const activeBrochure: BrochureItem =
-    cmsState.brochures.find((b) => b.id === selectedBrochureId) ||
-    cmsState.brochures[0];
+    localizedBrochures.find((b) => b.id === selectedBrochureId) ||
+    localizedBrochures[0];
 
   const handleDownloadBrochure = (item: BrochureItem) => {
-    const content = `======================================================================
+    const branches = cmsState.geoBranches.map((b) => localizeGeoBranch(b, lang));
+    const localizedAddress = localizeCompanyAddress(cmsState.siteSettings.address, lang);
+    const content =
+      lang === 'en'
+        ? `======================================================================
+OFFICIAL DOCUMENT: ${item.title.toUpperCase()}
+Document Code : ${item.code}
+Company       : ${cmsState.siteSettings.companyName} (${cmsState.siteSettings.legalEntity})
+Certification : ${cmsState.siteSettings.isoCertification}
+Head Office   : ${localizedAddress}
+Phone / WA    : ${cmsState.siteSettings.phone} / ${cmsState.siteSettings.whatsapp}
+Official Email: ${cmsState.siteSettings.email}
+======================================================================
+
+DOCUMENT SUMMARY:
+${item.subtitle}
+
+KEY SPECIFICATIONS & SERVICE HIGHLIGHTS:
+${item.highlights.map((h, idx) => `${idx + 1}. ${h}`).join('\n')}
+
+PRIMA SOLAR ENERGI FLAGSHIP HARDWARE STANDARDS:
+- Grade A / Tier-1 solar panels rated for +/- 25 years operational lifespan.
+- Official 5-year warranty Tier-1 smart inverter with live smartphone monitoring.
+- TUV-certified dedicated Solar DC cabling built for tropical durability.
+- Complete electrical safety protection suite (SPD, MCB, Fuse, Grounding).
+
+DIRECTORY OF 14 OFFICIAL PRIMA SOLAR ENERGI BRANCHES:
+${branches.map((b) => `- ${b.city}: WhatsApp ${b.whatsapp}`).join('\n')}
+======================================================================
+`
+        : `======================================================================
 DOKUMEN RESMI: ${item.title.toUpperCase()}
 Kode Dokumen : ${item.code}
 Perusahaan   : ${cmsState.siteSettings.companyName} (${cmsState.siteSettings.legalEntity})
@@ -58,7 +94,7 @@ SPESIFIKASI PRODUK UNGGULAN PRIMA SOLAR ENERGI:
 - Dilengkapi dengan alat pengaman kelistrikan yang memadai sehingga keamanan lebih terjamin.
 
 DAFTAR 14 CABANG RESMI PRIMA SOLAR ENERGI:
-${cmsState.geoBranches.map((b) => `- ${b.city}: WhatsApp ${b.whatsapp}`).join('\n')}
+${branches.map((b) => `- ${b.city}: WhatsApp ${b.whatsapp}`).join('\n')}
 ======================================================================
 `;
 
@@ -66,13 +102,20 @@ ${cmsState.geoBranches.map((b) => `- ${b.city}: WhatsApp ${b.whatsapp}`).join('\
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = item.fileName.replace(/\.pdf$/i, '_Ringkasan_Resmi.txt');
+    a.download = item.fileName.replace(
+      /\.pdf$/i,
+      lang === 'en' ? '_Official_Summary.txt' : '_Ringkasan_Resmi.txt'
+    );
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 
-    setDownloadFeedback(`Dokumen "${item.title}" berhasil diunduh ke perangkat Anda!`);
+    setDownloadFeedback(
+      lang === 'en'
+        ? `Document "${item.title}" has been downloaded to your device!`
+        : `Dokumen "${item.title}" berhasil diunduh ke perangkat Anda!`
+    );
     setTimeout(() => setDownloadFeedback(''), 4000);
   };
 
@@ -134,7 +177,7 @@ ${cmsState.geoBranches.map((b) => `- ${b.city}: WhatsApp ${b.whatsapp}`).join('\
 
         {/* 4 Brochure Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {cmsState.brochures.map((brc) => {
+          {localizedBrochures.map((brc) => {
             const isSelected = activeBrochure.id === brc.id;
             return (
               <div
@@ -159,7 +202,7 @@ ${cmsState.geoBranches.map((b) => `- ${b.city}: WhatsApp ${b.whatsapp}`).join('\
                         {brc.code}
                       </span>
                       <span className="px-2 py-1 rounded-md bg-slate-950/80 text-white">
-                        {brc.fileSize} · {brc.pagesCount} Hal
+                        {brc.fileSize} · {brc.pagesCount} {t('Hal', 'Pages')}
                       </span>
                     </div>
                   </div>
@@ -194,7 +237,7 @@ ${cmsState.geoBranches.map((b) => `- ${b.city}: WhatsApp ${b.whatsapp}`).join('\
                     }`}
                   >
                     <Eye className="w-3.5 h-3.5" />
-                    <span>Buka Pratinjau Interaktif</span>
+                    <span>{t('Buka Pratinjau Interaktif', 'Open Interactive Preview')}</span>
                   </button>
                   <button
                     type="button"
@@ -202,7 +245,7 @@ ${cmsState.geoBranches.map((b) => `- ${b.city}: WhatsApp ${b.whatsapp}`).join('\
                     className="w-full py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    <span>Unduh Dokumen</span>
+                    <span>{t('Unduh Dokumen', 'Download Document')}</span>
                   </button>
                 </div>
               </div>
@@ -216,7 +259,7 @@ ${cmsState.geoBranches.map((b) => `- ${b.city}: WhatsApp ${b.whatsapp}`).join('\
             <div className="lg:col-span-5 space-y-5">
               <div className="inline-flex items-center gap-2 text-xs font-mono-num font-bold text-amber-400">
                 <Sun className="w-4 h-4 animate-sun-corona" />
-                <span>PRATINJAU INTERAKTIF · {activeBrochure.code}</span>
+                <span>{t('PRATINJAU INTERAKTIF', 'INTERACTIVE PREVIEW')} · {activeBrochure.code}</span>
               </div>
 
               <h3 className="text-2xl sm:text-3xl font-extrabold text-white">
@@ -229,7 +272,7 @@ ${cmsState.geoBranches.map((b) => `- ${b.city}: WhatsApp ${b.whatsapp}`).join('\
 
               <div className="space-y-2.5 pt-2 border-t border-slate-800">
                 <div className="text-xs font-bold text-amber-400">
-                  ISI POKOK DOKUMEN INI:
+                  {t('ISI POKOK DOKUMEN INI:', 'DOCUMENT HIGHLIGHTS:')}
                 </div>
                 {activeBrochure.highlights.map((hl, i) => (
                   <div key={i} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200">
@@ -246,7 +289,12 @@ ${cmsState.geoBranches.map((b) => `- ${b.city}: WhatsApp ${b.whatsapp}`).join('\
                   className="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer"
                 >
                   <Download className="w-4 h-4" />
-                  <span>Unduh {activeBrochure.code} Sekarang</span>
+                  <span>
+                    {t(
+                      `Unduh ${activeBrochure.code} Sekarang`,
+                      `Download ${activeBrochure.code} Now`
+                    )}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -263,7 +311,9 @@ ${cmsState.geoBranches.map((b) => `- ${b.city}: WhatsApp ${b.whatsapp}`).join('\
               <div className="flex items-center justify-between border-b border-slate-800 pb-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-amber-400">
                   <FileText className="w-4 h-4" />
-                  <span>LEMBAR SPESIFIKASI TEKNIS RESMI ({activeBrochure.fileName})</span>
+                  <span>
+                    {t('LEMBAR SPESIFIKASI TEKNIS RESMI', 'OFFICIAL TECHNICAL SPECIFICATION SHEET')} ({activeBrochure.fileName})
+                  </span>
                 </div>
                 <span className="text-xs font-mono-num text-emerald-400">
                   ISO 9001:2015 Certified
@@ -293,7 +343,7 @@ ${cmsState.geoBranches.map((b) => `- ${b.city}: WhatsApp ${b.whatsapp}`).join('\
                           {pkg.estimatedOutput}
                         </div>
                         <div className="text-[11px] text-slate-400 mt-0.5">
-                          Peruntukan: {pkg.targetBuilding}
+                          {t('Peruntukan:', 'Recommended For:')} {pkg.targetBuilding}
                         </div>
                       </div>
                     </div>
@@ -301,21 +351,43 @@ ${cmsState.geoBranches.map((b) => `- ${b.city}: WhatsApp ${b.whatsapp}`).join('\
                 </div>
               ) : (
                 <div className="p-5 rounded-xl bg-slate-950 border border-slate-800 space-y-3 text-xs text-slate-300">
-                  <div className="font-bold text-amber-400 text-sm">
-                    Standar Baku Komponen & Layanan PT. Primalayan Citra Mandiri:
-                  </div>
-                  <p>
-                    1. <strong>Panel Surya Grade A / Tier-1:</strong> Waktu penggunaan mencapai +/- 25 tahun dengan efisiensi tinggi.
-                  </p>
-                  <p>
-                    2. <strong>Inverter Tier-1 Garansi 5 Tahun:</strong> Dilengkapi fitur real-time monitoring via smartphone.
-                  </p>
-                  <p>
-                    3. <strong>Kabel Khusus PLTS:</strong> Awet, tahan panas matahari tropis, dan masa pemakaian lebih panjang.
-                  </p>
-                  <p>
-                    4. <strong>Alat Pengaman Kelistrikan Memadai:</strong> Menjamin keamanan instalasi rumah, kantor, maupun pabrik Anda.
-                  </p>
+                  {lang === 'en' ? (
+                    <>
+                      <div className="font-bold text-amber-400 text-sm">
+                        Standard Component &amp; EPC Quality Benchmarks — PT. Primalayan Citra Mandiri:
+                      </div>
+                      <p>
+                        1. <strong>Grade A / Tier-1 Solar Panels:</strong> High-efficiency photovoltaic modules engineered for +/- 25 years of dependable output.
+                      </p>
+                      <p>
+                        2. <strong>Tier-1 Smart Inverters (5-Year Warranty):</strong> Built-in Wi-Fi telemetry and live mobile app monitoring.
+                      </p>
+                      <p>
+                        3. <strong>Dedicated Solar DC Cabling:</strong> UV-resistant TUV-certified XLPO conductors built for tropical roofs.
+                      </p>
+                      <p>
+                        4. <strong>Complete Electrical Protection:</strong> AC/DC surge arresters, circuit breakers, fuses, and grounding for total building safety.
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <div className="font-bold text-amber-400 text-sm">
+                        Standar Baku Komponen &amp; Layanan PT. Primalayan Citra Mandiri:
+                      </div>
+                      <p>
+                        1. <strong>Panel Surya Grade A / Tier-1:</strong> Waktu penggunaan mencapai +/- 25 tahun dengan efisiensi tinggi.
+                      </p>
+                      <p>
+                        2. <strong>Inverter Tier-1 Garansi 5 Tahun:</strong> Dilengkapi fitur real-time monitoring via smartphone.
+                      </p>
+                      <p>
+                        3. <strong>Kabel Khusus PLTS:</strong> Awet, tahan panas matahari tropis, dan masa pemakaian lebih panjang.
+                      </p>
+                      <p>
+                        4. <strong>Alat Pengaman Kelistrikan Memadai:</strong> Menjamin keamanan instalasi rumah, kantor, maupun pabrik Anda.
+                      </p>
+                    </>
+                  )}
                 </div>
               )}
             </div>

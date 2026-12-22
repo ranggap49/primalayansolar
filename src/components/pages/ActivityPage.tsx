@@ -14,6 +14,7 @@ import { ActivityItem, AppCmsState, PublicPageRoute } from '../../types/solar';
 import { AnimatedPageHeader } from '../AnimatedPageHeader';
 import { useLanguage } from '../../context/LanguageContext';
 import { getLocalizedCopyText } from '../../utils/siteCopyHelper';
+import { localizeActivity } from '../../data/englishContentTranslations';
 
 interface ActivityPageProps {
   cmsState: AppCmsState;
@@ -24,7 +25,7 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
   cmsState,
   onNavigate
 }) => {
-  const { lang } = useLanguage();
+  const { lang, t, tr } = useLanguage();
   const c = (key: string) => getLocalizedCopyText(cmsState.siteCopy, cmsState.siteCopyEn, lang, key);
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
   const [selectedStepIdx, setSelectedStepIdx] = useState<number>(2);
@@ -68,10 +69,15 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
     'Serah Terima & O&M'
   ];
 
-  const filteredActivities =
+  const filteredActivities = (
     selectedCategory === 'Semua'
       ? cmsState.activities
-      : cmsState.activities.filter((item) => item.category === selectedCategory);
+      : cmsState.activities.filter((item) => item.category === selectedCategory)
+  ).map((act) => localizeActivity(act, lang));
+
+  const localizedLightboxItem = activeLightboxItem
+    ? localizeActivity(activeLightboxItem, lang)
+    : null;
 
   return (
     <div>
@@ -122,7 +128,12 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
             </div>
             <div className="flex items-center gap-2 text-xs text-amber-300 font-semibold">
               <Sun className="w-4 h-4 animate-sun-corona" />
-              <span>Klik tahapan untuk melihat detail standar pengerjaan</span>
+              <span>
+                {t(
+                  'Klik tahapan untuk melihat detail standar pengerjaan',
+                  'Click any stage to inspect technical execution standards'
+                )}
+              </span>
             </div>
           </div>
 
@@ -187,7 +198,7 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
                   }`}
                 >
                   <div className="text-xs font-mono-num font-bold text-amber-400">
-                    TAHAP #{step.step}
+                    {t('TAHAP', 'STAGE')} #{step.step}
                   </div>
                   <h3 className="text-base font-bold text-white mt-1">
                     {step.title}
@@ -218,7 +229,7 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
           <div
             className="flex flex-wrap items-center gap-1.5 p-1.5 bg-slate-200/70 dark:bg-slate-900 dark:border dark:border-slate-800 rounded-xl self-start lg:self-auto"
             role="group"
-            aria-label="Filter Kategori Kegiatan"
+            aria-label={t('Filter Kategori Kegiatan', 'Filter Activity Category')}
           >
             {categories.map((cat) => (
               <button
@@ -231,7 +242,7 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
                     : 'text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                {cat}
+                {tr(cat)}
               </button>
             ))}
           </div>
@@ -297,7 +308,7 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
       </section>
 
       {/* INTERACTIVE ACTIVITY LIGHTBOX MODAL */}
-      {activeLightboxItem && (
+      {localizedLightboxItem && (
         <div
           className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
           role="dialog"
@@ -307,8 +318,8 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
           <div className="bg-white dark:bg-slate-900 rounded-3xl max-w-2xl w-full overflow-hidden border border-slate-200 dark:border-slate-700 shadow-2xl">
             <div className="relative h-64 sm:h-72 bg-slate-900">
               <img
-                src={activeLightboxItem.imageUrl}
-                alt={activeLightboxItem.title}
+                src={localizedLightboxItem.imageUrl}
+                alt={localizedLightboxItem.title}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
@@ -316,33 +327,33 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveLightboxItem(null)}
-                aria-label="Tutup modal dokumentasi"
+                aria-label={t('Tutup modal dokumentasi', 'Close documentation modal')}
                 className="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-950/80 text-white flex items-center justify-center hover:bg-slate-900 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
               <div className="absolute bottom-4 left-6 right-6 text-white">
                 <div className="text-xs font-mono-num text-amber-400 font-bold">
-                  {activeLightboxItem.category} · {activeLightboxItem.location} ·{' '}
-                  {activeLightboxItem.capacityKwp}
+                  {localizedLightboxItem.category} · {localizedLightboxItem.location} ·{' '}
+                  {localizedLightboxItem.capacityKwp}
                 </div>
                 <h3 id="lightbox-title" className="text-xl font-extrabold mt-1">
-                  {activeLightboxItem.title}
+                  {localizedLightboxItem.title}
                 </h3>
               </div>
             </div>
 
             <div className="p-6 sm:p-8 space-y-4">
               <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                {activeLightboxItem.description}
+                {localizedLightboxItem.description}
               </p>
 
               <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
                 <div className="text-xs font-bold text-slate-900 dark:text-white">
-                  Standar Teknis Pengerjaan:
+                  {t('Standar Teknis Pengerjaan:', 'Engineering & Workmanship Standards:')}
                 </div>
                 <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
-                  {activeLightboxItem.technicalHighlights.map((hl, i) => (
+                  {localizedLightboxItem.technicalHighlights.map((hl, i) => (
                     <li key={i} className="flex items-center gap-2">
                       <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       <span>{hl}</span>
@@ -353,14 +364,14 @@ export const ActivityPage: React.FC<ActivityPageProps> = ({
 
               <div className="flex items-center justify-between pt-2">
                 <span className="text-xs font-mono-num text-slate-500 dark:text-slate-400">
-                  Arsip Dokumentasi: {activeLightboxItem.originalAssetCode}
+                  {t('Arsip Dokumentasi:', 'Archive Ref:')} {localizedLightboxItem.originalAssetCode}
                 </span>
                 <button
                   type="button"
                   onClick={() => setActiveLightboxItem(null)}
                   className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs cursor-pointer"
                 >
-                  Tutup Pratinjau
+                  {t('Tutup Pratinjau', 'Close Preview')}
                 </button>
               </div>
             </div>

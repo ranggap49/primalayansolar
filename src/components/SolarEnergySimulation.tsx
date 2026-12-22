@@ -4,8 +4,6 @@ import {
   CloudSun,
   Moon,
   Zap,
-  BatteryCharging,
-  Home,
   Play,
   Pause,
   Sliders,
@@ -13,6 +11,7 @@ import {
 } from 'lucide-react';
 import { AnimationConfig, SystemType, WeatherCondition } from '../types/solar';
 import { calculateSimulationTelemetry, formatRupiah } from '../utils/solarCalculations';
+import { useLanguage } from '../context/LanguageContext';
 
 interface SolarEnergySimulationProps {
   animationConfig: AnimationConfig;
@@ -25,6 +24,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
   plnTariffPerKwh,
   onOpenCalculator
 }) => {
+  const { lang, t } = useLanguage();
   const [hour, setHour] = useState<number>(animationConfig.defaultHour || 12);
   const [weather, setWeather] = useState<WeatherCondition>(animationConfig.defaultWeather || 'cerah');
   const [systemType, setSystemType] = useState<SystemType>('hybrid');
@@ -56,7 +56,8 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
     weather: effectiveWeather,
     systemType,
     installedKwp,
-    plnTariffPerKwh
+    plnTariffPerKwh,
+    language: lang
   });
 
   // Compute Sun X/Y coordinates along a scenic arc above the house roof
@@ -99,12 +100,24 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
         <div>
           <div className="flex items-center gap-2 text-xs text-amber-400 font-medium tracking-wide">
             <Sun className="w-4 h-4 shrink-0" />
-            <span>Simulasi Visual Interaktif Alur Energi Surya</span>
+            <span>{t('Simulasi Visual Interaktif Alur Energi Surya', 'Interactive Visual Solar Energy Flow Simulator')}</span>
             <span aria-hidden="true">·</span>
-            <span>Mode Animasi: {animationConfig.intensity.toUpperCase()}</span>
+            <span>
+              {t('Mode Animasi:', 'Animation Mode:')}{' '}
+              {lang === 'en'
+                ? animationConfig.intensity === 'penuh'
+                  ? 'FULL'
+                  : animationConfig.intensity === 'elegan'
+                  ? 'ELEGANT'
+                  : 'ECO'
+                : animationConfig.intensity.toUpperCase()}
+            </span>
           </div>
           <h3 className="text-xl sm:text-2xl font-bold mt-1 text-white">
-            Cara Kerja Matahari Menyinari Panel Surya hingga Menghemat Listrik Anda
+            {t(
+              'Cara Kerja Matahari Menyinari Panel Surya hingga Menghemat Listrik Anda',
+              'How Sunlight Powers Rooftop Solar Panels to Cut Your Electricity Bills'
+            )}
           </h3>
         </div>
 
@@ -112,7 +125,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
         <div
           className="flex items-center gap-1.5 p-1.5 bg-slate-900/90 rounded-xl border border-slate-700/80 self-start lg:self-auto"
           role="group"
-          aria-label="Pilih Tipe Sistem PLTS"
+          aria-label={t('Pilih Tipe Sistem PLTS', 'Select Solar System Type')}
         >
           {(['on-grid', 'hybrid', 'off-grid'] as SystemType[]).map((type) => (
             <button
@@ -126,10 +139,10 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
               }`}
             >
               {type === 'on-grid'
-                ? 'PLTS On-Grid'
+                ? t('PLTS On-Grid', 'On-Grid Solar PV')
                 : type === 'hybrid'
-                ? 'PLTS Hybrid + Baterai'
-                : 'PLTS Off-Grid Mandiri'}
+                ? t('PLTS Hybrid + Baterai', 'Hybrid + Battery')
+                : t('PLTS Off-Grid Mandiri', 'Standalone Off-Grid')}
             </button>
           ))}
         </div>
@@ -144,7 +157,10 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
               viewBox="0 0 800 460"
               className="w-full h-full select-none"
               role="img"
-              aria-label="Animasi interaktif sinar matahari menyinari panel surya di atap bangunan, mengalirkan listrik ke inverter, baterai, dan beban rumah"
+              aria-label={t(
+                'Animasi interaktif sinar matahari menyinari panel surya di atap bangunan, mengalirkan listrik ke inverter, baterai, dan beban rumah',
+                'Interactive animation of sunlight shining on rooftop solar panels and feeding electricity to the inverter, battery, and building loads'
+              )}
             >
               <defs>
                 {/* Radial Sun Glow */}
@@ -227,7 +243,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                 fill={isDaytime ? 'rgba(12, 74, 110, 0.72)' : 'rgba(15, 23, 42, 0.55)'}
               />
               <text x="118" y="228" textAnchor="middle" fill="#F8FAFC" fontSize="10.5" fontWeight="700">
-                TIMUR (06:00)
+                {t('TIMUR (06:00)', 'EAST (06:00)')}
               </text>
               <rect
                 x="548"
@@ -238,7 +254,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                 fill={isDaytime ? 'rgba(12, 74, 110, 0.72)' : 'rgba(15, 23, 42, 0.55)'}
               />
               <text x="592" y="228" textAnchor="middle" fill="#F8FAFC" fontSize="10.5" fontWeight="700">
-                BARAT (18:00)
+                {t('BARAT (18:00)', 'WEST (18:00)')}
               </text>
 
               {/* Sunbeams Shining Directly onto the Rooftop Solar Panels */}
@@ -394,7 +410,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                 <g transform="translate(260, 124)">
                   <rect width="175" height="28" rx="6" fill="#0F172A" stroke="#F59E0B" strokeWidth="1.5" />
                   <text x="87" y="18" textAnchor="middle" fill="#FDE68A" fontSize="11" fontWeight="700">
-                    PANEL SURYA: {telemetry.pvGenerationKw} kW
+                    {t('PANEL SURYA:', 'SOLAR ARRAY:')} {telemetry.pvGenerationKw} kW
                   </text>
                 </g>
 
@@ -415,7 +431,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                     DC ➔ AC
                   </text>
                   <text x="41" y="50" textAnchor="middle" fill="#34D399" fontSize="9" fontWeight="600">
-                    EFISIENSI 98.6%
+                    {t('EFISIENSI', 'EFFICIENCY')} 98.6%
                   </text>
                 </g>
 
@@ -434,10 +450,10 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                   <rect x="42" y="12" width="24" height="19" rx="3" fill="#FEF08A" opacity="0.9" />
                   <rect x="72" y="12" width="28" height="19" rx="3" fill="#38BDF8" opacity="0.85" />
                   <text x="56" y="45" textAnchor="middle" fill="#F8FAFC" fontSize="10" fontWeight="700">
-                    BEBAN RUMAH / AC
+                    {t('BEBAN RUMAH / AC', 'BUILDING / AC LOAD')}
                   </text>
                   <text x="56" y="57" textAnchor="middle" fill="#34D399" fontSize="10" fontWeight="700">
-                    {telemetry.homeLoadKw} kW AKTIF
+                    {telemetry.homeLoadKw} kW {t('AKTIF', 'ACTIVE')}
                   </text>
                 </g>
 
@@ -453,17 +469,17 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                   />
                   <text x="67" y="18" textAnchor="middle" fill="#E2E8F0" fontSize="10" fontWeight="700">
                     {systemType === 'on-grid'
-                      ? 'TANPA BATERAI (ON-GRID)'
-                      : `BATERAI LITHIUM (${telemetry.batterySocPercent}%)`}
+                      ? t('TANPA BATERAI (ON-GRID)', 'NO BATTERY (ON-GRID)')
+                      : t(`BATERAI LITHIUM (${telemetry.batterySocPercent}%)`, `LITHIUM BATTERY (${telemetry.batterySocPercent}%)`)}
                   </text>
                   <text x="67" y="34" textAnchor="middle" fill="#38BDF8" fontSize="10" fontWeight="600">
                     {systemType === 'on-grid'
-                      ? 'Langsung Suplai Siang Hari'
+                      ? t('Langsung Suplai Siang Hari', 'Direct Daytime Supply')
                       : telemetry.batteryFlowKw > 0
-                      ? `Mengisi +${telemetry.batteryFlowKw} kW`
+                      ? `${t('Mengisi', 'Charging')} +${telemetry.batteryFlowKw} kW`
                       : telemetry.batteryFlowKw < 0
-                      ? `Menyuplai ${Math.abs(telemetry.batteryFlowKw)} kW`
-                      : 'Siaga Penuh'}
+                      ? `${t('Menyuplai', 'Supplying')} ${Math.abs(telemetry.batteryFlowKw)} kW`
+                      : t('Siaga Penuh', 'Full Standby')}
                   </text>
                 </g>
               </g>
@@ -481,17 +497,19 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                   strokeWidth="2"
                 />
                 <text x="69" y="45" textAnchor="middle" fill="#E2E8F0" fontSize="11" fontWeight="700">
-                  JARINGAN PLN
+                  {t('JARINGAN PLN', 'PLN UTILITY GRID')}
                 </text>
                 <text x="69" y="65" textAnchor="middle" fill="#C084FC" fontSize="11" fontWeight="700">
                   {systemType === 'off-grid'
-                    ? '100% Terputus (Mandiri)'
+                    ? t('100% Terputus (Mandiri)', '100% Off-Grid (Standalone)')
                     : telemetry.gridFlowKw >= 0
-                    ? `Surplus ${telemetry.gridFlowKw} kW`
-                    : `Suplai PLN ${Math.abs(telemetry.gridFlowKw)} kW`}
+                    ? `${t('Surplus', 'Export')} ${telemetry.gridFlowKw} kW`
+                    : `${t('Suplai PLN', 'Grid Import')} ${Math.abs(telemetry.gridFlowKw)} kW`}
                 </text>
                 <text x="69" y="85" textAnchor="middle" fill="#94A3B8" fontSize="9.5">
-                  {systemType === 'off-grid' ? 'Bebas Tagihan PLN' : 'Smart kWh Meter EXIM'}
+                  {systemType === 'off-grid'
+                    ? t('Bebas Tagihan PLN', 'Zero Utility Bill')
+                    : 'Smart kWh Meter EXIM'}
                 </text>
               </g>
 
@@ -584,7 +602,8 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                 <span>{telemetry.flowStateLabel}</span>
               </div>
               <div className="text-xs font-mono-num text-emerald-400 font-semibold">
-                Penghematan Jam Ini: {formatRupiah(telemetry.instantSavingsPerHourIdr)}/jam
+                {t('Penghematan Jam Ini:', 'Hourly Savings:')}{' '}
+                {formatRupiah(telemetry.instantSavingsPerHourIdr, lang)}/{t('jam', 'hr')}
               </div>
             </div>
           </div>
@@ -596,7 +615,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
                 <Sliders className="w-4 h-4 text-amber-400" />
-                <span>Kontrol Simulasi Matahari</span>
+                <span>{t('Kontrol Simulasi Matahari', 'Solar Simulation Controls')}</span>
               </div>
               <button
                 type="button"
@@ -605,11 +624,11 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
               >
                 {isAutoPlaying ? (
                   <>
-                    <Pause className="w-3.5 h-3.5" /> Hentikan Siklus
+                    <Pause className="w-3.5 h-3.5" /> {t('Hentikan Siklus', 'Pause Cycle')}
                   </>
                 ) : (
                   <>
-                    <Play className="w-3.5 h-3.5" /> Putar Otomatis
+                    <Play className="w-3.5 h-3.5" /> {t('Putar Otomatis', 'Auto Play')}
                   </>
                 )}
               </button>
@@ -619,10 +638,10 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
             <div>
               <div className="flex items-center justify-between text-xs font-medium mb-2">
                 <label htmlFor="sim-hour-slider" className="text-slate-300">
-                  Waktu Penyinaran Matahari:
+                  {t('Waktu Penyinaran Matahari:', 'Solar Irradiation Time:')}
                 </label>
                 <span className="font-mono-num font-bold text-amber-400 text-sm">
-                  {formatHourString(hour)} (Sudut {telemetry.sunAltitudeDeg}°)
+                  {formatHourString(hour)} ({t('Sudut', 'Angle')} {telemetry.sunAltitudeDeg}°)
                 </span>
               </div>
               <input
@@ -645,17 +664,17 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                 className="w-full accent-amber-500 cursor-pointer h-2 bg-slate-800 rounded-lg"
               />
               <div className="flex justify-between text-[11px] text-slate-400 mt-1 font-mono-num">
-                <span>06:00 Pagi</span>
-                <span>12:00 Terik</span>
-                <span>17:30 Sore</span>
-                <span>20:00 Malam</span>
+                <span>{t('06:00 Pagi', '06:00 AM')}</span>
+                <span>{t('12:00 Terik', '12:00 Peak')}</span>
+                <span>{t('17:30 Sore', '05:30 PM')}</span>
+                <span>{t('20:00 Malam', '08:00 PM')}</span>
               </div>
             </div>
 
             {/* Weather Condition Selector */}
             <div>
               <span className="block text-xs font-medium text-slate-300 mb-2">
-                Kondisi Cuaca & Intensitas Sinar:
+                {t('Kondisi Cuaca & Intensitas Sinar:', 'Weather & Solar Irradiance:')}
               </span>
               <div className="grid grid-cols-3 gap-2">
                 <button
@@ -671,7 +690,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                   }`}
                 >
                   <Sun className="w-3.5 h-3.5 shrink-0" />
-                  <span>Cerah Terik</span>
+                  <span>{t('Cerah Terik', 'Clear Sunny')}</span>
                 </button>
                 <button
                   type="button"
@@ -686,7 +705,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                   }`}
                 >
                   <CloudSun className="w-3.5 h-3.5 shrink-0" />
-                  <span>Berawan</span>
+                  <span>{t('Berawan', 'Cloudy')}</span>
                 </button>
                 <button
                   type="button"
@@ -701,7 +720,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                   }`}
                 >
                   <Moon className="w-3.5 h-3.5 shrink-0" />
-                  <span>Malam Hari</span>
+                  <span>{t('Malam Hari', 'Nighttime')}</span>
                 </button>
               </div>
             </div>
@@ -710,10 +729,10 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
             <div>
               <div className="flex items-center justify-between text-xs font-medium mb-2">
                 <label htmlFor="sim-kwp-slider" className="text-slate-300">
-                  Kapasitas Panel Surya Terpasang:
+                  {t('Kapasitas Panel Surya Terpasang:', 'Installed Solar Capacity:')}
                 </label>
                 <span className="font-mono-num font-bold text-emerald-400 text-sm">
-                  {installedKwp.toFixed(1)} kWp ({Math.round((installedKwp * 1000) / 550)} Panel)
+                  {installedKwp.toFixed(1)} kWp ({Math.round((installedKwp * 1000) / 550)} {t('Panel', 'Panels')})
                 </span>
               </div>
               <input
@@ -731,22 +750,26 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
             {/* Real-Time Telemetry Readout Grid */}
             <div className="grid grid-cols-2 gap-3 pt-1">
               <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
-                <div className="text-[11px] text-slate-400">Produksi Panel Surya</div>
+                <div className="text-[11px] text-slate-400">
+                  {t('Produksi Panel Surya', 'Solar PV Generation')}
+                </div>
                 <div className="text-lg font-bold font-mono-num text-amber-400 mt-0.5">
                   {telemetry.pvGenerationKw} kW
                 </div>
                 <div className="text-[11px] text-slate-400 mt-0.5">
-                  Iradiasi Sinar: {telemetry.irradiancePercent}%
+                  {t('Iradiasi Sinar:', 'Solar Irradiance:')} {telemetry.irradiancePercent}%
                 </div>
               </div>
 
               <div className="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800">
-                <div className="text-[11px] text-slate-400">Konsumsi Beban Gedung</div>
+                <div className="text-[11px] text-slate-400">
+                  {t('Konsumsi Beban Gedung', 'Building Power Load')}
+                </div>
                 <div className="text-lg font-bold font-mono-num text-emerald-400 mt-0.5">
                   {telemetry.homeLoadKw} kW
                 </div>
                 <div className="text-[11px] text-slate-400 mt-0.5">
-                  AC, Chiller & Penerangan
+                  {t('AC, Chiller & Penerangan', 'HVAC, Chillers & Lighting')}
                 </div>
               </div>
             </div>
@@ -759,7 +782,12 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
               className="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-lg"
             >
               <CheckCircle2 className="w-4 h-4 shrink-0" />
-              <span>Buka Kalkulator Investasi & ROI Lengkap</span>
+              <span>
+                {t(
+                  'Buka Kalkulator Investasi & ROI Lengkap',
+                  'Open Full Investment & ROI Calculator'
+                )}
+              </span>
             </button>
           </div>
         </div>

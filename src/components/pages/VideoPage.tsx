@@ -10,6 +10,7 @@ import { AnimatedPageHeader } from '../AnimatedPageHeader';
 import { formatRupiah } from '../../utils/solarCalculations';
 import { useLanguage } from '../../context/LanguageContext';
 import { getLocalizedCopyText } from '../../utils/siteCopyHelper';
+import { localizeVideo } from '../../data/englishContentTranslations';
 
 interface VideoPageProps {
   cmsState: AppCmsState;
@@ -17,14 +18,14 @@ interface VideoPageProps {
 }
 
 export const VideoPage: React.FC<VideoPageProps> = ({ cmsState, onNavigate }) => {
-  const { lang } = useLanguage();
+  const { lang, t } = useLanguage();
   const c = (key: string) => getLocalizedCopyText(cmsState.siteCopy, cmsState.siteCopyEn, lang, key);
   const [selectedVideoIdx, setSelectedVideoIdx] = useState<number>(0);
   const [isPlayingMainVideo, setIsPlayingMainVideo] = useState<boolean>(false);
   const [ecoCapacityKwp, setEcoCapacityKwp] = useState<number>(15);
 
-  const activeVideo =
-    cmsState.videos[selectedVideoIdx] || cmsState.videos[0];
+  const localizedVideos = cmsState.videos.map((v) => localizeVideo(v, lang));
+  const activeVideo = localizedVideos[selectedVideoIdx] || localizedVideos[0];
 
   const annualKwh = Math.round(ecoCapacityKwp * 4.5 * 365 * 0.85);
   const annualSavingsIdr = Math.round(
@@ -53,7 +54,7 @@ export const VideoPage: React.FC<VideoPageProps> = ({ cmsState, onNavigate }) =>
           },
           {
             label: 'Reduksi Emisi',
-            value: '0,85 kg CO₂',
+            value: t('0,85 kg CO₂', '0.85 kg CO₂'),
             subtext: 'Per kWh Listrik Surya'
           },
           {
@@ -83,7 +84,7 @@ export const VideoPage: React.FC<VideoPageProps> = ({ cmsState, onNavigate }) =>
 
           {/* Video Switcher Tabs */}
           <div className="flex flex-wrap gap-2">
-            {cmsState.videos.map((vid, idx) => (
+            {localizedVideos.map((vid, idx) => (
               <button
                 key={vid.id}
                 type="button"
@@ -140,7 +141,10 @@ export const VideoPage: React.FC<VideoPageProps> = ({ cmsState, onNavigate }) =>
                       {activeVideo.title}
                     </h3>
                     <span className="mt-3 px-4 py-1.5 rounded-xl bg-slate-950/85 border border-amber-400/50 text-amber-300 text-xs font-bold">
-                      Klik untuk Memutar Video YouTube Resmi ({activeVideo.duration})
+                      {t(
+                        `Klik untuk Memutar Video YouTube Resmi (${activeVideo.duration})`,
+                        `Click to Play Official YouTube Video (${activeVideo.duration})`
+                      )}
                     </span>
                   </div>
                 </button>
@@ -154,7 +158,7 @@ export const VideoPage: React.FC<VideoPageProps> = ({ cmsState, onNavigate }) =>
                 {activeVideo.category.toUpperCase()}
               </span>
               <span className="font-mono-num text-slate-500 dark:text-slate-400">
-                Durasi {activeVideo.duration}
+                {t('Durasi', 'Duration')} {activeVideo.duration}
               </span>
             </div>
 
@@ -168,7 +172,7 @@ export const VideoPage: React.FC<VideoPageProps> = ({ cmsState, onNavigate }) =>
 
             <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
               <div className="text-xs font-bold text-slate-900 dark:text-white">
-                Poin Penting Video Ini:
+                {t('Poin Penting Video Ini:', 'Key Video Takeaways:')}
               </div>
               {activeVideo.keyTakeaways.map((point, i) => (
                 <div key={i} className="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300">
@@ -182,7 +186,7 @@ export const VideoPage: React.FC<VideoPageProps> = ({ cmsState, onNavigate }) =>
 
         {/* All Videos Grid Below */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-12">
-          {cmsState.videos.map((vid, idx) => (
+          {localizedVideos.map((vid, idx) => (
             <div
               key={vid.id}
               className={`rounded-2xl border p-6 bg-white dark:bg-slate-900 flex flex-col justify-between transition-all ${
@@ -209,7 +213,9 @@ export const VideoPage: React.FC<VideoPageProps> = ({ cmsState, onNavigate }) =>
               </div>
 
               <div className="mt-5 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <span className="text-xs text-slate-500 dark:text-slate-400">Durasi: {vid.duration}</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  {t('Durasi:', 'Duration:')} {vid.duration}
+                </span>
                 <button
                   type="button"
                   onClick={() => {
@@ -220,7 +226,7 @@ export const VideoPage: React.FC<VideoPageProps> = ({ cmsState, onNavigate }) =>
                   className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Putar di Layar Utama</span>
+                  <span>{t('Putar di Layar Utama', 'Play on Main Screen')}</span>
                 </button>
               </div>
             </div>
@@ -252,7 +258,7 @@ export const VideoPage: React.FC<VideoPageProps> = ({ cmsState, onNavigate }) =>
                     htmlFor="eco-kwp-slider"
                     className="text-xs font-bold text-amber-400"
                   >
-                    GESER KAPASITAS PLTS ATAP:
+                    {t('GESER KAPASITAS PLTS ATAP:', 'ADJUST ROOFTOP SOLAR CAPACITY:')}
                   </label>
                   <span className="text-xl font-extrabold font-mono-num text-white">
                     {ecoCapacityKwp} kWp
@@ -269,42 +275,50 @@ export const VideoPage: React.FC<VideoPageProps> = ({ cmsState, onNavigate }) =>
                   className="w-full accent-amber-500 cursor-pointer"
                 />
                 <div className="flex justify-between text-[11px] font-mono-num text-slate-400 mt-1">
-                  <span>3 kWp (Rumah)</span>
-                  <span>50 kWp (Kantor)</span>
-                  <span>200 kWp (Pabrik)</span>
+                  <span>{t('3 kWp (Rumah)', '3 kWp (Home)')}</span>
+                  <span>{t('50 kWp (Kantor)', '50 kWp (Office)')}</span>
+                  <span>{t('200 kWp (Pabrik)', '200 kWp (Factory)')}</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800">
-                  <div className="text-xs text-slate-400">Pohon Hijau Ditanam</div>
+                  <div className="text-xs text-slate-400">
+                    {t('Pohon Hijau Ditanam', 'Green Trees Planted')}
+                  </div>
                   <div className="text-2xl font-extrabold font-mono-num text-emerald-400 mt-1">
-                    {equivalentTrees} Pohon/Thn
+                    {equivalentTrees} {t('Pohon/Thn', 'Trees/Yr')}
                   </div>
                   <div className="text-[11px] text-slate-400 mt-0.5">
-                    Penyerapan Karbon Setara
+                    {t('Penyerapan Karbon Setara', 'Equivalent Carbon Absorption')}
                   </div>
                 </div>
                 <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800">
-                  <div className="text-xs text-slate-400">Reduksi Emisi CO₂</div>
+                  <div className="text-xs text-slate-400">
+                    {t('Reduksi Emisi CO₂', 'CO₂ Emission Reduction')}
+                  </div>
                   <div className="text-2xl font-extrabold font-mono-num text-amber-400 mt-1">
-                    {co2TonsPerYear} Ton/Thn
+                    {co2TonsPerYear} {t('Ton/Thn', 'Tons/Yr')}
                   </div>
                   <div className="text-[11px] text-slate-400 mt-0.5">
-                    Bebas Polusi Batubara
+                    {t('Bebas Polusi Batubara', 'Zero Coal Grid Pollution')}
                   </div>
                 </div>
               </div>
 
               <div className="p-4 rounded-2xl bg-emerald-950/50 border border-emerald-500/40">
                 <div className="text-xs text-emerald-300 font-semibold">
-                  Akumulasi Penghematan Listrik 25 Tahun (Masa Pakai Panel Grade A):
+                  {t(
+                    'Akumulasi Penghematan Listrik 25 Tahun (Masa Pakai Panel Grade A):',
+                    '25-Year Cumulative Electricity Savings (Grade A Panel Lifespan):'
+                  )}
                 </div>
                 <div className="text-2xl sm:text-3xl font-extrabold font-mono-num text-white mt-1">
-                  {formatRupiah(savings25YearsIdr)}
+                  {formatRupiah(savings25YearsIdr, lang)}
                 </div>
                 <div className="text-xs text-slate-300 mt-1">
-                  Produksi bersih: ± {annualKwh.toLocaleString('id-ID')} kWh / tahun
+                  {t('Produksi bersih:', 'Net solar yield:')} ±{' '}
+                  {annualKwh.toLocaleString(lang === 'en' ? 'en-US' : 'id-ID')} kWh / {t('tahun', 'year')}
                 </div>
               </div>
             </div>
@@ -315,7 +329,10 @@ export const VideoPage: React.FC<VideoPageProps> = ({ cmsState, onNavigate }) =>
                 viewBox="0 0 680 340"
                 className="w-full h-auto rounded-2xl bg-[#E0F2FE] border border-sky-200 shadow-inner"
                 role="img"
-                aria-label="Animasi Save Our Earth Save Our Life Prima Solar Energi"
+                aria-label={t(
+                  'Animasi Save Our Earth Save Our Life Prima Solar Energi',
+                  'Prima Solar Energi Save Our Earth Save Our Life Animation'
+                )}
               >
                 <defs>
                   <linearGradient id="earthSkyDaylight" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -406,10 +423,10 @@ export const VideoPage: React.FC<VideoPageProps> = ({ cmsState, onNavigate }) =>
                     strokeWidth="2"
                   />
                   <text x="95" y="82" textAnchor="middle" fill="#B45309" fontSize="11.5" fontWeight="800">
-                    PLTS {ecoCapacityKwp} kWp
+                    {t('PLTS', 'SOLAR PV')} {ecoCapacityKwp} kWp
                   </text>
                   <text x="95" y="102" textAnchor="middle" fill="#047857" fontSize="10" fontWeight="700">
-                    100% Energi Bersih
+                    {t('100% Energi Bersih', '100% Clean Energy')}
                   </text>
                   <text x="95" y="122" textAnchor="middle" fill="#475569" fontSize="9" fontWeight="600">
                     Zero Emission Building
@@ -439,10 +456,10 @@ export const VideoPage: React.FC<VideoPageProps> = ({ cmsState, onNavigate }) =>
                     SAVE OUR EARTH
                   </text>
                   <text x="65" y="82" textAnchor="middle" fill="#FEF08A" fontSize="13" fontWeight="800">
-                    +{equivalentTrees} Pohon
+                    +{equivalentTrees} {t('Pohon', 'Trees')}
                   </text>
                   <text x="65" y="100" textAnchor="middle" fill="#ECFDF5" fontSize="9" fontWeight="600">
-                    -{co2TonsPerYear} Ton CO₂/Thn
+                    -{co2TonsPerYear} {t('Ton CO₂/Thn', 'Tons CO₂/Yr')}
                   </text>
                 </g>
               </svg>

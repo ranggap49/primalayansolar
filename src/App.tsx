@@ -1,7 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Sliders,
-  Code2,
   Menu,
   X,
   Globe,
@@ -11,6 +9,7 @@ import {
 import { INITIAL_CMS_STATE, PRIMA_LOGO_IMG } from './data/initialData';
 import { AppCmsState, CustomerLead, PublicPageRoute } from './types/solar';
 import { AdminCmsDashboard } from './components/AdminCmsDashboard';
+import { AdminAuthGate } from './components/admin/AdminAuthGate';
 import { HomePage } from './components/pages/HomePage';
 import { AboutUsPage } from './components/pages/AboutUsPage';
 import { OurServicePage } from './components/pages/OurServicePage';
@@ -22,9 +21,69 @@ import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { ThemeProvider, useTheme } from './context/ThemeContext';
 import { getCopyEnText } from './utils/siteCopyHelper';
 import { mergeMissingSeedFaqs, migrateLegacyCmsState } from './utils/contactBranchHelper';
+import { localizeCompanyAddress } from './data/englishContentTranslations';
 
 const STORAGE_KEY = 'prima_solar_energi_cms_v8';
 const LEGACY_STORAGE_KEY = 'prima_solar_energi_cms_v7';
+
+function isAdminRouteFromWindow(): boolean {
+  if (typeof window === 'undefined') return false;
+  const path = window.location.pathname.replace(/\/+$/, '').toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  return (
+    path === '/admin' ||
+    path.endsWith('/admin') ||
+    hash === '#admin' ||
+    hash.startsWith('#admin/') ||
+    params.get('admin') === '1'
+  );
+}
+
+function mergeCmsStateWithDefaults(rawParsed: Partial<AppCmsState>): AppCmsState {
+  const parsed = migrateLegacyCmsState(rawParsed);
+  return {
+    ...INITIAL_CMS_STATE,
+    ...parsed,
+    siteSettings: {
+      ...INITIAL_CMS_STATE.siteSettings,
+      ...(parsed.siteSettings || {})
+    },
+    branding: {
+      ...INITIAL_CMS_STATE.branding,
+      ...(parsed.branding || {})
+    },
+    brandPartners:
+      parsed.brandPartners && parsed.brandPartners.length > 0
+        ? parsed.brandPartners
+        : INITIAL_CMS_STATE.brandPartners,
+    navigationMenu:
+      parsed.navigationMenu && parsed.navigationMenu.length > 0
+        ? parsed.navigationMenu
+        : INITIAL_CMS_STATE.navigationMenu,
+    footerConfig: {
+      ...INITIAL_CMS_STATE.footerConfig,
+      ...(parsed.footerConfig || {})
+    },
+    pageContent: {
+      ...INITIAL_CMS_STATE.pageContent,
+      ...(parsed.pageContent || {})
+    },
+    siteCopy: {
+      ...INITIAL_CMS_STATE.siteCopy,
+      ...(parsed.siteCopy || {})
+    },
+    siteCopyEn: {
+      ...INITIAL_CMS_STATE.siteCopyEn,
+      ...(parsed.siteCopyEn || {})
+    },
+    testimonials:
+      parsed.testimonials && parsed.testimonials.length > 0
+        ? parsed.testimonials
+        : INITIAL_CMS_STATE.testimonials,
+    faqs: mergeMissingSeedFaqs(parsed.faqs, INITIAL_CMS_STATE.faqs)
+  };
+}
 
 function AppShell() {
   const { lang, setLang, t, tr } = useLanguage();
@@ -35,49 +94,8 @@ function AppShell() {
       const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
       if (saved) {
         const rawParsed = JSON.parse(saved) as Partial<AppCmsState>;
-        const parsed = migrateLegacyCmsState(rawParsed);
-        if (parsed.activities && parsed.videos && parsed.brochures) {
-          return {
-            ...INITIAL_CMS_STATE,
-            ...parsed,
-            siteSettings: {
-              ...INITIAL_CMS_STATE.siteSettings,
-              ...(parsed.siteSettings || {})
-            },
-            branding: {
-              ...INITIAL_CMS_STATE.branding,
-              ...(parsed.branding || {})
-            },
-            brandPartners:
-              parsed.brandPartners && parsed.brandPartners.length > 0
-                ? parsed.brandPartners
-                : INITIAL_CMS_STATE.brandPartners,
-            navigationMenu:
-              parsed.navigationMenu && parsed.navigationMenu.length > 0
-                ? parsed.navigationMenu
-                : INITIAL_CMS_STATE.navigationMenu,
-            footerConfig: {
-              ...INITIAL_CMS_STATE.footerConfig,
-              ...(parsed.footerConfig || {})
-            },
-            pageContent: {
-              ...INITIAL_CMS_STATE.pageContent,
-              ...(parsed.pageContent || {})
-            },
-            siteCopy: {
-              ...INITIAL_CMS_STATE.siteCopy,
-              ...(parsed.siteCopy || {})
-            },
-            siteCopyEn: {
-              ...INITIAL_CMS_STATE.siteCopyEn,
-              ...(parsed.siteCopyEn || {})
-            },
-            testimonials:
-              parsed.testimonials && parsed.testimonials.length > 0
-                ? parsed.testimonials
-                : INITIAL_CMS_STATE.testimonials,
-            faqs: mergeMissingSeedFaqs(parsed.faqs, INITIAL_CMS_STATE.faqs)
-          };
+        if (rawParsed.activities && rawParsed.videos && rawParsed.brochures) {
+          return mergeCmsStateWithDefaults(rawParsed);
         }
       }
     } catch {
@@ -86,13 +104,175 @@ function AppShell() {
     return INITIAL_CMS_STATE;
   });
 
-  const [viewMode, setViewMode] = useState<'public' | 'admin'>('public');
+  const [viewMode, setViewMode] = useState<'public' | 'admin'>(() =>
+    isAdminRouteFromWindow() ? 'admin' : 'public'
+  );
+  const [adminToken, setAdminToken] = useState<string>('');
+  const [adminUsername, setAdminUsername] = useState<string>('adminprimalayan');
   const [activePage, setActivePage] = useState<PublicPageRoute>('beranda');
   const [mobileMenuOpen, setMobileMenuOpen] = useState<boolean>(false);
+  const saveTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const syncRouteFromUrl = () => {
+      setViewMode(isAdminRouteFromWindow() ? 'admin' : 'public');
+    };
+    window.addEventListener('popstate', syncRouteFromUrl);
+    window.addEventListener('hashchange', syncRouteFromUrl);
+    return () => {
+      window.removeEventListener('popstate', syncRouteFromUrl);
+      window.removeEventListener('hashchange', syncRouteFromUrl);
+    };
+  }, []);
+
+  const exitAdminToPublic = useCallback(() => {
+    setViewMode('public');
+    if (isAdminRouteFromWindow()) {
+      window.history.pushState(null, '', '/');
+    }
+  }, []);
 
   const visibleNavItems = (cmsState.navigationMenu || INITIAL_CMS_STATE.navigationMenu).filter(
     (item) => item.visible
   );
+
+  // Load persisted public CMS state from server/MySQL on initial mount
+  useEffect(() => {
+    let active = true;
+    fetch('/api/cms-public')
+      .then((res) => res.json())
+      .then((data: { ok?: boolean; seeded?: boolean; state?: Partial<AppCmsState> | null }) => {
+        if (!active || !data?.ok || !data.seeded || !data.state) return;
+        setCmsState((prev) =>
+          mergeCmsStateWithDefaults({
+            ...data.state,
+            leads: prev.leads
+          })
+        );
+      })
+      .catch(() => {
+        // Offline/static fallback keeps localStorage & initial state intact
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const persistAdminStateToServer = useCallback(async (token: string, nextState: AppCmsState) => {
+    if (!token) return;
+    try {
+      const resp = await fetch('/api/admin/state', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ state: nextState })
+      });
+      if (resp.status === 401) {
+        setAdminToken('');
+      }
+    } catch {
+      // Network retry occurs on next change
+    }
+  }, []);
+
+  // Load authoritative Admin state & server leads after authenticating
+  const handleAdminAuthenticated = useCallback(
+    async (token: string, username: string) => {
+      setAdminToken(token);
+      if (username) {
+        setAdminUsername(username);
+      }
+      try {
+        const resp = await fetch('/api/admin/state', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = (await resp.json().catch(() => null)) as
+          | {
+              ok?: boolean;
+              state?: Partial<AppCmsState> | null;
+              leads?: CustomerLead[];
+            }
+          | null;
+
+        if (!resp.ok || !data?.ok) return;
+
+        if (data.state) {
+          const merged = mergeCmsStateWithDefaults({
+            ...data.state,
+            leads: Array.isArray(data.leads) ? data.leads : []
+          });
+          setCmsState(merged);
+        } else {
+          // Brand new DB: seed server state while keeping any newly submitted server leads
+          const mergedLeads =
+            Array.isArray(data.leads) && data.leads.length > 0
+              ? [
+                  ...data.leads,
+                  ...cmsState.leads.filter((localLead) => !data.leads!.some((s) => s.id === localLead.id))
+                ]
+              : cmsState.leads;
+          const initialPayload: AppCmsState = {
+            ...cmsState,
+            leads: mergedLeads
+          };
+          setCmsState(initialPayload);
+          await persistAdminStateToServer(token, initialPayload);
+        }
+      } catch {
+        // Ignore transient network failures
+      }
+    },
+    [cmsState, persistAdminStateToServer]
+  );
+
+  const pendingSaveStateRef = useRef<AppCmsState | null>(null);
+
+  const flushPendingAdminSave = useCallback(() => {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    if (adminToken && pendingSaveStateRef.current) {
+      const toFlush = pendingSaveStateRef.current;
+      pendingSaveStateRef.current = null;
+      void persistAdminStateToServer(adminToken, toFlush);
+    }
+  }, [adminToken, persistAdminStateToServer]);
+
+  const handleAdminUpdateState = useCallback(
+    (updater: (prev: AppCmsState) => AppCmsState) => {
+      setCmsState((prev) => {
+        const next = updater(prev);
+        if (adminToken) {
+          pendingSaveStateRef.current = next;
+          if (saveTimerRef.current !== null) {
+            window.clearTimeout(saveTimerRef.current);
+          }
+          saveTimerRef.current = window.setTimeout(() => {
+            saveTimerRef.current = null;
+            pendingSaveStateRef.current = null;
+            void persistAdminStateToServer(adminToken, next);
+          }, 250);
+        }
+        return next;
+      });
+    },
+    [adminToken, persistAdminStateToServer]
+  );
+
+  const handleAdminResetDefault = useCallback(() => {
+    setCmsState(INITIAL_CMS_STATE);
+    if (adminToken) {
+      pendingSaveStateRef.current = null;
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      void persistAdminStateToServer(adminToken, INITIAL_CMS_STATE);
+    }
+  }, [adminToken, persistAdminStateToServer]);
 
   // Sync changes to localStorage and update document title per active page & language
   useEffect(() => {
@@ -117,7 +297,10 @@ function AppShell() {
   };
 
   const handleAddLead = (
-    newLeadData: Omit<CustomerLead, 'id' | 'createdAt' | 'status'>
+    newLeadData: Omit<CustomerLead, 'id' | 'createdAt' | 'status'> & {
+      id?: string;
+      createdAt?: string;
+    }
   ) => {
     const now = new Date();
     const formattedDate = `${now.getFullYear()}-${String(
@@ -126,19 +309,34 @@ function AppShell() {
       now.getHours()
     ).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
+    const leadSource =
+      newLeadData.source ||
+      (activePage === 'kontak-kami' ? 'Form Kontak Kami' : 'Kalkulator ROI Beranda');
+
     const createdLead: CustomerLead = {
       ...newLeadData,
-      id: `lead-${Date.now()}`,
+      id: newLeadData.id || `lead-${Date.now()}`,
       status: 'Baru',
-      source: newLeadData.source || (activePage === 'kontak-kami' ? 'Form Kontak Kami' : 'Kalkulator ROI Beranda'),
+      source: leadSource,
       followUpLogs: newLeadData.followUpLogs || [],
-      createdAt: formattedDate
+      createdAt: newLeadData.createdAt || formattedDate
     };
 
     setCmsState((prev) => ({
       ...prev,
-      leads: [createdLead, ...prev.leads]
+      leads: [createdLead, ...prev.leads.filter((l) => l.id !== createdLead.id)]
     }));
+
+    // ContactUsPage already saves the lead inside POST /api/contact-email; persist Calculator leads here
+    if (leadSource !== 'Form Kontak Kami') {
+      void fetch('/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(createdLead)
+      }).catch(() => {
+        // Offline/local fallback remains intact
+      });
+    }
   };
 
   // Dynamic Schema.org JSON-LD for SEO & GEO AI Engines
@@ -203,12 +401,32 @@ function AppShell() {
   };
 
   if (viewMode === 'admin') {
+    if (!adminToken) {
+      return (
+        <AdminAuthGate
+          onAuthenticated={handleAdminAuthenticated}
+          onCancel={exitAdminToPublic}
+        />
+      );
+    }
+
     return (
       <AdminCmsDashboard
         cmsState={cmsState}
-        onUpdateState={setCmsState}
-        onResetDefault={() => setCmsState(INITIAL_CMS_STATE)}
-        onBackToPublicSite={() => setViewMode('public')}
+        adminToken={adminToken}
+        adminUsername={adminUsername}
+        onUsernameUpdated={setAdminUsername}
+        onUpdateState={handleAdminUpdateState}
+        onResetDefault={handleAdminResetDefault}
+        onBackToPublicSite={() => {
+          flushPendingAdminSave();
+          exitAdminToPublic();
+        }}
+        onLogout={() => {
+          flushPendingAdminSave();
+          setAdminToken('');
+          exitAdminToPublic();
+        }}
       />
     );
   }
@@ -330,15 +548,6 @@ function AppShell() {
 
             <button
               type="button"
-              onClick={() => setViewMode('admin')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-900 border border-transparent dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Sliders className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <span>Admin CMS</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => handleNavigatePage('kontak-kami')}
               className="hidden sm:inline-flex px-3.5 py-2 text-xs sm:text-sm font-bold text-slate-950 bg-amber-500 rounded-xl hover:bg-amber-400 transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-xs"
             >
@@ -390,16 +599,6 @@ function AppShell() {
                 ? cmsState.branding?.ctaButtonLabelEn || 'Free Solar Quote'
                 : cmsState.branding?.ctaButtonLabelId || 'Konsultasi PLTS Gratis'}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                setViewMode('admin');
-              }}
-              className="col-span-2 px-3.5 py-2.5 rounded-xl text-center text-xs font-bold bg-amber-500/20 text-amber-900 dark:text-amber-300 border border-amber-400/70 cursor-pointer"
-            >
-              {t('Buka Admin CMS & Export PHP/MySQL', 'Open Admin CMS & Export PHP/MySQL')}
-            </button>
           </nav>
         )}
       </header>
@@ -410,7 +609,6 @@ function AppShell() {
           <HomePage
             cmsState={cmsState}
             onNavigate={handleNavigatePage}
-            onOpenAdmin={() => setViewMode('admin')}
             onSubmitLead={handleAddLead}
           />
         )}
@@ -507,10 +705,10 @@ function AppShell() {
 
           <div className="md:col-span-4 space-y-3 text-xs sm:text-sm">
             <div className="font-bold text-white">
-              {t('Kantor Pusat & Akses CMS', 'Head Office & CMS Access')}
+              {t('Kantor Pusat & Layanan Pelanggan', 'Head Office & Customer Service')}
             </div>
             <p className="text-slate-400 leading-relaxed">
-              {cmsState.siteSettings.address}
+              {localizeCompanyAddress(cmsState.siteSettings.address, lang)}
             </p>
             <div className="font-mono-num text-white font-semibold space-y-1">
               <div>
@@ -519,17 +717,16 @@ function AppShell() {
               </div>
               <div className="text-amber-300">{cmsState.siteSettings.email}</div>
             </div>
-            <div className="pt-2 flex flex-wrap items-center gap-2">
+            <div className="pt-2">
               <button
                 type="button"
-                onClick={() => setViewMode('admin')}
-                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs flex items-center gap-2 cursor-pointer"
+                onClick={() => handleNavigatePage('kontak-kami')}
+                className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs inline-flex items-center gap-2 cursor-pointer"
               >
-                <Code2 className="w-4 h-4" />
                 <span>
                   {t(
-                    'Buka Admin CMS & Export Kode PHP + MySQL',
-                    'Open Admin CMS & Export PHP + MySQL Code'
+                    'Jadwalkan Konsultasi & Survei Gratis',
+                    'Schedule Free Consultation & Survey'
                   )}
                 </span>
               </button>

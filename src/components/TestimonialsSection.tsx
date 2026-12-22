@@ -153,12 +153,12 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
                   </span>
                   <span className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-bold">
                     <Zap className="w-3.5 h-3.5" />
-                    {t('Sistem', 'System')}: {spotlightItem.systemType} ({spotlightItem.capacityKwp}{' '}
+                    {t('Sistem', 'System')}: {tr(spotlightItem.systemType)} ({spotlightItem.capacityKwp}{' '}
                     kWp)
                   </span>
                   <span className="inline-flex items-center gap-1 text-xs text-slate-300">
                     <MapPin className="w-3.5 h-3.5 text-sky-400" />
-                    {spotlightItem.city}
+                    {tr(spotlightItem.city)}
                   </span>
                 </div>
 
@@ -179,7 +179,7 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
                     </div>
                     <div className="text-xs sm:text-sm text-slate-300">
                       {lang === 'en' ? spotlightItem.clientRoleEn : spotlightItem.clientRole} —{' '}
-                      <strong className="text-white">{spotlightItem.companyOrResidence}</strong>
+                      <strong className="text-white">{tr(spotlightItem.companyOrResidence)}</strong>
                     </div>
                   </div>
                   <div className="flex items-center gap-1">
@@ -212,7 +212,7 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
                       {t('Sebelum Pasang PLTS (PLN 100%)', 'Before Solar PV (100% Grid)')}
                     </span>
                     <span className="font-mono font-bold text-rose-400 line-through">
-                      {formatRupiah(spotlightItem.billBeforeIdr)}
+                      {formatRupiah(spotlightItem.billBeforeIdr, lang)}
                       {t('/bln', '/mo')}
                     </span>
                   </div>
@@ -228,7 +228,7 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
                       {t('Sesudah Pasang Prima Solar Energi', 'After Prima Solar Energi Installation')}
                     </span>
                     <span className="font-mono font-extrabold text-emerald-400">
-                      {formatRupiah(spotlightItem.billAfterIdr)}
+                      {formatRupiah(spotlightItem.billAfterIdr, lang)}
                       {t('/bln', '/mo')}
                     </span>
                   </div>
@@ -249,7 +249,7 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
                       {t('Penghematan Bersih Setiap Bulan', 'Net Monthly Savings')}
                     </div>
                     <div className="text-lg sm:text-xl font-extrabold text-amber-400 font-mono mt-0.5">
-                      {formatRupiah(monthlySavedIdr)} / {t('bulan', 'month')}
+                      {formatRupiah(monthlySavedIdr, lang)} / {t('bulan', 'month')}
                     </div>
                   </div>
                   {onNavigate && (
@@ -302,7 +302,7 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
                       <Star key={idx} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                     ))}
                     <span className="text-[11px] text-slate-400 ml-1.5">
-                      • {item.city}
+                      • {tr(item.city)}
                     </span>
                   </div>
 
@@ -318,7 +318,7 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
                     <div className="text-sm font-extrabold text-white">{item.clientName}</div>
                     <div className="text-xs text-slate-400">
                       {lang === 'en' ? item.clientRoleEn : item.clientRole} ·{' '}
-                      <span className="text-slate-300 font-medium">{item.companyOrResidence}</span>
+                      <span className="text-slate-300 font-medium">{tr(item.companyOrResidence)}</span>
                     </div>
                   </div>
 
@@ -327,7 +327,7 @@ export const TestimonialsSection: React.FC<TestimonialsSectionProps> = ({
                       {t('Penghematan/Bln:', 'Monthly Savings:')}
                     </span>
                     <strong className="font-mono text-emerald-400">
-                      {formatRupiah(savedPerMonth)}
+                      {formatRupiah(savedPerMonth, lang)}
                     </strong>
                   </div>
                 </div>

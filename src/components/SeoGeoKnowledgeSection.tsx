@@ -17,6 +17,7 @@ import { ArticlePost, FaqItem, PublicPageRoute } from '../types/solar';
 import { useLanguage } from '../context/LanguageContext';
 import { sanitizeArticleHtml } from '../utils/seoGeoAnalyzer';
 import { getLocalizedCopyText } from '../utils/siteCopyHelper';
+import { localizeArticle, localizeFaq } from '../data/englishContentTranslations';
 
 interface SeoGeoKnowledgeSectionProps {
   articles: ArticlePost[];
@@ -43,7 +44,10 @@ export const SeoGeoKnowledgeSection: React.FC<SeoGeoKnowledgeSectionProps> = ({
   const [selectedArticleId, setSelectedArticleId] = useState<string>(articles[0]?.id || 'art-1');
   const [openFaqId, setOpenFaqId] = useState<string>(faqs[0]?.id || 'faq-geo-1');
 
-  const activeArticle = articles.find((a) => a.id === selectedArticleId) || articles[0];
+  const localizedArticles = articles.map((a) => localizeArticle(a, lang));
+  const localizedFaqs = faqs.map((f) => localizeFaq(f, lang));
+  const activeArticle =
+    localizedArticles.find((a) => a.id === selectedArticleId) || localizedArticles[0];
 
   const sectors = {
     industri: {
@@ -70,7 +74,7 @@ export const SeoGeoKnowledgeSection: React.FC<SeoGeoKnowledgeSectionProps> = ({
       metrics: [
         { label: t('Kapasitas Tipikal', 'Typical Capacity'), value: '100 kWp – 5 MWp' },
         { label: t('Balik Modal (ROI)', 'Payback ROI'), value: t('3,5 – 4,8 Tahun', '3.5 – 4.8 Years') },
-        { label: t('Hemat Listrik', 'Power Savings'), value: 'Rp 19 Jt – Rp 900 Jt+/bln' }
+        { label: t('Hemat Listrik', 'Power Savings'), value: t('Rp 19 Jt – Rp 900 Jt+/bln', 'IDR 19M – 900M+/mo') }
       ]
     },
     komersial: {
@@ -305,7 +309,7 @@ export const SeoGeoKnowledgeSection: React.FC<SeoGeoKnowledgeSectionProps> = ({
 
             {/* Selector List of 8 Articles */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {articles.map((art, idx) => {
+              {localizedArticles.map((art, idx) => {
                 const isSelected = activeArticle?.id === art.id;
                 return (
                   <button
@@ -426,7 +430,7 @@ export const SeoGeoKnowledgeSection: React.FC<SeoGeoKnowledgeSectionProps> = ({
             </div>
 
             <div className="space-y-2.5 max-h-[680px] overflow-y-auto pr-1">
-              {faqs.map((faq) => {
+              {localizedFaqs.map((faq) => {
                 const isOpen = openFaqId === faq.id;
                 return (
                   <div

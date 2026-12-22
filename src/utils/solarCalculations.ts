@@ -6,6 +6,7 @@ export interface SolarSimulationInput {
   systemType: SystemType;
   installedKwp: number;
   plnTariffPerKwh: number;
+  language?: 'id' | 'en';
 }
 
 export interface SolarSimulationTelemetry {
@@ -24,7 +25,8 @@ export interface SolarSimulationTelemetry {
  * Pure calculation for real-time solar animation telemetry based on time of day, weather, and system type.
  */
 export function calculateSimulationTelemetry(input: SolarSimulationInput): SolarSimulationTelemetry {
-  const { hour, weather, systemType, installedKwp, plnTariffPerKwh } = input;
+  const { hour, weather, systemType, installedKwp, plnTariffPerKwh, language = 'id' } = input;
+  const isEn = language === 'en';
   const clampedHour = Math.max(0, Math.min(24, hour));
 
   // Sun is up between 06:00 and 18:00, peaking at 12:00
@@ -63,11 +65,17 @@ export function calculateSimulationTelemetry(input: SolarSimulationInput): Solar
     batteryFlowKw = 0;
     gridFlowKw = Number((pvGenerationKw - homeLoadKw).toFixed(2));
     if (pvGenerationKw > homeLoadKw) {
-      flowStateLabel = 'Panel Surya menyuplai 100% beban gedung + surplus daya mengurangi tagihan PLN';
+      flowStateLabel = isEn
+        ? 'Solar Array supplies 100% of building load + surplus energy cuts your PLN utility bill'
+        : 'Panel Surya menyuplai 100% beban gedung + surplus daya mengurangi tagihan PLN';
     } else if (pvGenerationKw > 0) {
-      flowStateLabel = 'Panel Surya menyuplai sebagian besar beban + PLN melengkapi sisanya';
+      flowStateLabel = isEn
+        ? 'Solar Array powers most daytime loads while PLN grid supplements the remainder'
+        : 'Panel Surya menyuplai sebagian besar beban + PLN melengkapi sisanya';
     } else {
-      flowStateLabel = 'Malam Hari: Suplai listrik otomatis diambil dari jaringan PLN';
+      flowStateLabel = isEn
+        ? 'Nighttime: Electricity is automatically supplied from the PLN utility grid'
+        : 'Malam Hari: Suplai listrik otomatis diambil dari jaringan PLN';
     }
   } else if (systemType === 'hybrid') {
     const netSolar = pvGenerationKw - homeLoadKw;
@@ -75,17 +83,23 @@ export function calculateSimulationTelemetry(input: SolarSimulationInput): Solar
       batteryFlowKw = Number((netSolar * 0.75).toFixed(2)); // Charging battery
       gridFlowKw = Number((netSolar * 0.25).toFixed(2));
       batterySocPercent = Math.min(98, Math.round(45 + (clampedHour - 6) * 5));
-      flowStateLabel = 'Panel Surya menyuplai beban langsung & mengisi Baterai Lithium LiFePO4';
+      flowStateLabel = isEn
+        ? 'Solar Array powers daytime loads directly & charges Lithium LiFePO4 Battery'
+        : 'Panel Surya menyuplai beban langsung & mengisi Baterai Lithium LiFePO4';
     } else if (pvGenerationKw > 0) {
       batteryFlowKw = Number(netSolar.toFixed(2)); // Discharging slightly
       gridFlowKw = 0;
       batterySocPercent = 78;
-      flowStateLabel = 'Panel Surya + Baterai Hybrid bersinergi menyuplai beban tanpa sedot PLN';
+      flowStateLabel = isEn
+        ? 'Solar Array + Hybrid Battery power the building together without drawing from PLN'
+        : 'Panel Surya + Baterai Hybrid bersinergi menyuplai beban tanpa sedot PLN';
     } else {
       batteryFlowKw = Number((-homeLoadKw * 0.85).toFixed(2)); // Discharging at night
       gridFlowKw = Number((-homeLoadKw * 0.15).toFixed(2));
       batterySocPercent = 64;
-      flowStateLabel = 'Malam Hari: Baterai Hybrid menyuplai beban rumah secara mandiri (Bebas Padam)';
+      flowStateLabel = isEn
+        ? 'Nighttime: Hybrid Battery powers your building autonomously (Blackout-Free)'
+        : 'Malam Hari: Baterai Hybrid menyuplai beban rumah secara mandiri (Bebas Padam)';
     }
   } else {
     // off-grid
@@ -95,7 +109,11 @@ export function calculateSimulationTelemetry(input: SolarSimulationInput): Solar
     batterySocPercent = pvGenerationKw > 0 ? 92 : 70;
     flowStateLabel =
       pvGenerationKw > 0
-        ? '100% Mandiri (Off-Grid): Panel Surya menyuplai beban & menyimpan cadangan ke Bank Baterai'
+        ? isEn
+          ? '100% Standalone (Off-Grid): Solar Array supplies loads & stores reserve energy in Battery Bank'
+          : '100% Mandiri (Off-Grid): Panel Surya menyuplai beban & menyimpan cadangan ke Bank Baterai'
+        : isEn
+        ? '100% Standalone (Off-Grid): Industrial Battery Bank supplies 24/7 power with zero utility grid'
         : '100% Mandiri (Off-Grid): Bank Baterai Industrial menyuplai listrik malam hari tanpa PLN';
   }
 
@@ -222,7 +240,12 @@ export function calculateSolarRoi(input: RoiCalculationInput): RoiCalculationRes
   };
 }
 
-export function formatRupiah(amount: number): string {
+export function formatRupiah(amount: number, language: 'id' | 'en' = 'id'): string {
+  if (language === 'en') {
+    return `IDR ${new Intl.NumberFormat('en-US', {
+      maximumFractionDigits: 0
+    }).format(amount)}`;
+  }
   return new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',

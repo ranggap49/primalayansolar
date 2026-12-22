@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { AppLanguage } from '../types/solar';
+import { EXTRA_EN_STRINGS } from '../data/englishContentTranslations';
 
 interface LanguageContextValue {
   lang: AppLanguage;
@@ -72,7 +73,8 @@ const CMS_TRANSLATIONS: Record<string, string> = {
   // Client types
   Residensial: 'Residential',
   Komersial: 'Commercial',
-  Industri: 'Industrial'
+  Industri: 'Industrial',
+  ...EXTRA_EN_STRINGS
 };
 
 const LanguageContext = createContext<LanguageContextValue>({

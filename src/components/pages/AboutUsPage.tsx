@@ -14,6 +14,7 @@ import { TestimonialsSection } from '../TestimonialsSection';
 import { IndonesiaSolarMap } from '../IndonesiaSolarMap';
 import { useLanguage } from '../../context/LanguageContext';
 import { getLocalizedCopyText } from '../../utils/siteCopyHelper';
+import { localizeGeoBranch } from '../../data/englishContentTranslations';
 
 interface AboutUsPageProps {
   cmsState: AppCmsState;
@@ -28,9 +29,11 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({ cmsState, onNavigate }
     cmsState.geoBranches[0]?.id || ''
   );
 
+  const localizedBranches = cmsState.geoBranches.map((b) => localizeGeoBranch(b, lang));
+
   const selectedBranch =
-    cmsState.geoBranches.find((b) => b.id === selectedBranchId) ||
-    cmsState.geoBranches[0];
+    localizedBranches.find((b) => b.id === selectedBranchId) ||
+    localizedBranches[0];
 
   const milestones = [
     {
@@ -346,7 +349,7 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({ cmsState, onNavigate }
               {/* Accurate SVG Animated Map of Indonesia with Sunbeams to Selected Branch */}
               <div className="lg:col-span-8">
                 <IndonesiaSolarMap
-                  branches={cmsState.geoBranches}
+                  branches={localizedBranches}
                   selectedBranch={selectedBranch}
                   onSelectBranch={setSelectedBranchId}
                   language={lang}
@@ -354,7 +357,7 @@ export const AboutUsPage: React.FC<AboutUsPageProps> = ({ cmsState, onNavigate }
 
                 {/* Quick City Selector Buttons */}
                 <div className="flex flex-wrap gap-2 mt-4">
-                  {cmsState.geoBranches.map((branch) => (
+                  {localizedBranches.map((branch) => (
                     <button
                       key={branch.id}
                       type="button"

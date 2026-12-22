@@ -17,11 +17,11 @@ interface IndonesiaSolarMapProps {
   language: 'id' | 'en';
 }
 
-const PARALLEL_LATS = [
-  { lat: 5, label: '5°LU' },
-  { lat: 0, label: '0° KHATULISTIWA' },
-  { lat: -5, label: '5°LS' },
-  { lat: -10, label: '10°LS' }
+const getParallelLats = (language: 'id' | 'en') => [
+  { lat: 5, label: language === 'id' ? '5°LU' : '5°N' },
+  { lat: 0, label: language === 'id' ? '0° KHATULISTIWA' : '0° EQUATOR' },
+  { lat: -5, label: language === 'id' ? '5°LS' : '5°S' },
+  { lat: -10, label: language === 'id' ? '10°LS' : '10°S' }
 ];
 
 const MERIDIAN_LNGS = [100, 110, 120, 130, 140];
@@ -137,7 +137,7 @@ export const IndonesiaSolarMap: React.FC<IndonesiaSolarMapProps> = ({
       />
 
       {/* Geographic Parallels & Equator Line */}
-      {PARALLEL_LATS.map(({ lat, label }) => {
+      {getParallelLats(language).map(({ lat, label }) => {
         const { y } = projectIndonesiaCoord(lat, 95);
         const isEquator = lat === 0;
         return (
@@ -190,7 +190,7 @@ export const IndonesiaSolarMap: React.FC<IndonesiaSolarMapProps> = ({
               fontSize="8"
               fontWeight="600"
             >
-              {lng}°BT
+              {lng}°{language === 'id' ? 'BT' : 'E'}
             </text>
           </g>
         );
@@ -370,7 +370,7 @@ export const IndonesiaSolarMap: React.FC<IndonesiaSolarMapProps> = ({
           fontSize="10"
           fontWeight="800"
         >
-          {selectedBranch.city.split(' ')[0]} · {selectedBranch.peakSunHours} PSH
+          {selectedBranch.city.replace(/\s*\(.*\)$/, '')} · {selectedBranch.peakSunHours} PSH
         </text>
       </g>
 

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Sun,
   Moon,
@@ -11,7 +11,12 @@ import {
   RotateCcw,
   ExternalLink,
   Search,
-  Menu
+  Menu,
+  LogOut,
+  KeyRound,
+  ShieldAlert,
+  FolderOpen,
+  ChevronDown
 } from 'lucide-react';
 import {
   AnimationIntensity,
@@ -45,9 +50,13 @@ import { TestimonialsManager } from './admin/TestimonialsManager';
 
 interface AdminCmsDashboardProps {
   cmsState: AppCmsState;
+  adminToken?: string;
+  adminUsername?: string;
+  onUsernameUpdated?: (username: string) => void;
   onUpdateState: (updater: (prev: AppCmsState) => AppCmsState) => void;
   onResetDefault: () => void;
   onBackToPublicSite: () => void;
+  onLogout?: () => void;
 }
 
 const SECTION_TITLES: Record<AdminSectionId, { title: string; subtitle: string }> = {
@@ -90,14 +99,22 @@ const SECTION_TITLES: Record<AdminSectionId, { title: string; subtitle: string }
   'php-mysql': {
     title: 'Export Source Code PHP 8 & MySQL',
     subtitle: 'Sinkronisasi otomatis seluruh data CMS ke skema SQL & kode produksi PHP'
+  },
+  'keamanan-admin': {
+    title: 'Keamanan & Password Admin',
+    subtitle: 'Perbarui username login dan ganti password Admin CMS langsung dari panel'
   }
 };
 
 export const AdminCmsDashboard: React.FC<AdminCmsDashboardProps> = ({
   cmsState,
+  adminToken,
+  adminUsername,
+  onUsernameUpdated,
   onUpdateState,
   onResetDefault,
-  onBackToPublicSite
+  onBackToPublicSite,
+  onLogout
 }) => {
   const { isDark, toggleTheme } = useTheme();
   const [activeSection, setActiveSection] = useState<AdminSectionId>('konten-website');
@@ -107,6 +124,81 @@ export const AdminCmsDashboard: React.FC<AdminCmsDashboardProps> = ({
   const [copiedFile, setCopiedFile] = useState<string>('');
   const [selectedAuditCategory, setSelectedAuditCategory] = useState<string>('all');
   const [auditSearchQuery, setAuditSearchQuery] = useState<string>('');
+
+  // Admin Account Security & Password Change Form state
+  const [credUsername, setCredUsername] = useState<string>(adminUsername || 'adminprimalayan');
+  const [envLockedPassword, setEnvLockedPassword] = useState<boolean>(false);
+  const [currentPassword, setCurrentPassword] = useState<string>('');
+  const [newPassword, setNewPassword] = useState<string>('');
+  const [confirmNewPassword, setConfirmNewPassword] = useState<string>('');
+  const [pwdErrorMsg, setPwdErrorMsg] = useState<string>('');
+  const [pwdSuccessMsg, setPwdSuccessMsg] = useState<string>('');
+  const [isUpdatingPassword, setIsUpdatingPassword] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (adminUsername) {
+      setCredUsername(adminUsername);
+    }
+  }, [adminUsername]);
+
+  useEffect(() => {
+    if (!adminToken || activeSection !== 'keamanan-admin') return;
+    let active = true;
+    fetch('/api/admin/credentials', {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    })
+      .then((res) => res.json())
+      .then((data: { ok?: boolean; username?: string; envLocked?: boolean }) => {
+        if (!active || !data?.ok) return;
+        if (data.username) setCredUsername(data.username);
+        setEnvLockedPassword(Boolean(data.envLocked));
+      })
+      .catch(() => {
+        // Ignore transient failure
+      });
+    return () => {
+      active = false;
+    };
+  }, [adminToken, activeSection]);
+
+  // Uncompressed cpanel-ready/ folder manifest & download state
+  const [cpanelFolderFiles, setCpanelFolderFiles] = useState<
+    Array<{ relativePath: string; sizeBytes: number }>
+  >([]);
+  const [cpanelFolderAvailable, setCpanelFolderAvailable] = useState<boolean>(false);
+  const [cpanelTotalBytes, setCpanelTotalBytes] = useState<number>(0);
+  const [cpanelFilesExpanded, setCpanelFilesExpanded] = useState<boolean>(false);
+  const [isSavingFolder, setIsSavingFolder] = useState<boolean>(false);
+  const [folderSaveNotice, setFolderSaveNotice] = useState<string>('');
+  const [downloadingRelPath, setDownloadingRelPath] = useState<string>('');
+
+  useEffect(() => {
+    if (!adminToken || activeSection !== 'php-mysql') return;
+    let active = true;
+    fetch('/api/cpanel-ready/files', {
+      headers: { Authorization: `Bearer ${adminToken}` }
+    })
+      .then((res) => res.json())
+      .then(
+        (data: {
+          ok?: boolean;
+          available?: boolean;
+          totalBytes?: number;
+          files?: Array<{ relativePath: string; sizeBytes: number }>;
+        }) => {
+          if (!active || !data?.ok) return;
+          setCpanelFolderAvailable(Boolean(data.available));
+          setCpanelTotalBytes(typeof data.totalBytes === 'number' ? data.totalBytes : 0);
+          setCpanelFolderFiles(Array.isArray(data.files) ? data.files : []);
+        }
+      )
+      .catch(() => {
+        // Ignore transient failure
+      });
+    return () => {
+      active = false;
+    };
+  }, [adminToken, activeSection]);
 
   const seoAuditSummary = getSeoAuditSummary();
   const newLeadsCount = cmsState.leads.filter((l) => l.status === 'Baru').length;
@@ -198,6 +290,181 @@ export const AdminCmsDashboard: React.FC<AdminCmsDashboardProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  const handleDownloadCpanelFile = async (relativePath: string) => {
+    if (downloadingRelPath) return;
+    setDownloadingRelPath(relativePath);
+    try {
+      const resp = await fetch(
+        `/api/cpanel-ready/file?path=${encodeURIComponent(relativePath)}`,
+        {
+          headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : {}
+        }
+      );
+      if (!resp.ok) {
+        setFolderSaveNotice(`Gagal mengunduh ${relativePath}.`);
+        return;
+      }
+      const blob = await resp.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = relativePath.split('/').pop() || 'file';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      setFolderSaveNotice(`Gagal mengunduh ${relativePath}.`);
+    } finally {
+      setDownloadingRelPath('');
+    }
+  };
+
+  const handleSaveCpanelFolderToDisk = async () => {
+    if (isSavingFolder || cpanelFolderFiles.length === 0) return;
+    const pickerWindow = window as unknown as {
+      showDirectoryPicker?: (opts?: { mode?: 'read' | 'readwrite' }) => Promise<{
+        getDirectoryHandle: (
+          name: string,
+          opts?: { create?: boolean }
+        ) => Promise<{
+          getDirectoryHandle: (name: string, opts?: { create?: boolean }) => Promise<unknown>;
+          getFileHandle: (name: string, opts?: { create?: boolean }) => Promise<{
+            createWritable: () => Promise<{
+              write: (data: Blob) => Promise<void>;
+              close: () => Promise<void>;
+            }>;
+          }>;
+        }>;
+      }>;
+    };
+
+    if (typeof pickerWindow.showDirectoryPicker !== 'function') {
+      setFolderSaveNotice(
+        'Browser ini tidak mendukung simpan folder langsung. Silakan copy langsung folder `cpanel-ready/` dari project atau unduh per file di daftar bawah.'
+      );
+      setCpanelFilesExpanded(true);
+      return;
+    }
+
+    setIsSavingFolder(true);
+    setFolderSaveNotice('');
+    try {
+      const pickedRoot = await pickerWindow.showDirectoryPicker({ mode: 'readwrite' });
+      const targetRoot = await pickedRoot.getDirectoryHandle('primalayansolarenergi', {
+        create: true
+      });
+
+      let savedCount = 0;
+      for (const entry of cpanelFolderFiles) {
+        const resp = await fetch(
+          `/api/cpanel-ready/file?path=${encodeURIComponent(entry.relativePath)}`,
+          {
+            headers: adminToken ? { Authorization: `Bearer ${adminToken}` } : {}
+          }
+        );
+        if (!resp.ok) {
+          throw new Error(`Gagal mengambil ${entry.relativePath}`);
+        }
+        const blob = await resp.blob();
+        const parts = entry.relativePath.split('/').filter(Boolean);
+        let dirHandle = targetRoot as {
+          getDirectoryHandle: (name: string, opts?: { create?: boolean }) => Promise<unknown>;
+          getFileHandle: (name: string, opts?: { create?: boolean }) => Promise<{
+            createWritable: () => Promise<{
+              write: (data: Blob) => Promise<void>;
+              close: () => Promise<void>;
+            }>;
+          }>;
+        };
+
+        for (let i = 0; i < parts.length - 1; i++) {
+          dirHandle = (await dirHandle.getDirectoryHandle(parts[i], {
+            create: true
+          })) as typeof dirHandle;
+        }
+
+        const fileName = parts[parts.length - 1];
+        const fileHandle = await dirHandle.getFileHandle(fileName, { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(blob);
+        await writable.close();
+        savedCount += 1;
+      }
+
+      setFolderSaveNotice(
+        `Berhasil menyimpan ${savedCount} file ke dalam folder "primalayansolarenergi" tanpa ZIP!`
+      );
+    } catch (err) {
+      const message =
+        err instanceof Error && err.name === 'AbortError'
+          ? 'Pemilihan folder dibatalkan.'
+          : 'Akses simpan folder langsung dibatasi oleh browser/iframe. Anda dapat mengambil folder `cpanel-ready/` langsung atau mengunduh file satu per satu di bawah.';
+      setFolderSaveNotice(message);
+      setCpanelFilesExpanded(true);
+    } finally {
+      setIsSavingFolder(false);
+    }
+  };
+
+  const handleChangeAdminPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isUpdatingPassword) return;
+    setPwdErrorMsg('');
+    setPwdSuccessMsg('');
+
+    if (!currentPassword.trim()) {
+      setPwdErrorMsg('Masukkan password admin saat ini.');
+      return;
+    }
+    if (newPassword.trim().length < 8) {
+      setPwdErrorMsg('Password baru minimal 8 karakter.');
+      return;
+    }
+    if (newPassword !== confirmNewPassword) {
+      setPwdErrorMsg('Konfirmasi password baru tidak sama.');
+      return;
+    }
+
+    setIsUpdatingPassword(true);
+    try {
+      const resp = await fetch('/api/admin/change-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(adminToken ? { Authorization: `Bearer ${adminToken}` } : {})
+        },
+        body: JSON.stringify({
+          currentPassword,
+          newUsername: credUsername.trim(),
+          newPassword
+        })
+      });
+
+      const data = (await resp.json().catch(() => null)) as
+        | { ok?: boolean; username?: string; message?: string; error?: string }
+        | null;
+
+      if (!resp.ok || !data?.ok) {
+        setPwdErrorMsg(data?.error || 'Gagal memperbarui password admin.');
+        return;
+      }
+
+      const updatedUser = data.username || credUsername.trim().toLowerCase();
+      setCredUsername(updatedUser);
+      onUsernameUpdated?.(updatedUser);
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmNewPassword('');
+      setPwdSuccessMsg(data.message || 'Username & password Admin CMS berhasil diperbarui.');
+      triggerSavedMessage('Kredensial Admin CMS berhasil disimpan ke server & database MySQL.');
+    } catch {
+      setPwdErrorMsg('Gagal terhubung ke server. Silakan coba lagi.');
+    } finally {
+      setIsUpdatingPassword(false);
+    }
+  };
+
   const activeMeta = SECTION_TITLES[activeSection];
 
   return (
@@ -287,6 +554,18 @@ export const AdminCmsDashboard: React.FC<AdminCmsDashboardProps> = ({
                 <ArrowLeft className="w-4 h-4" />
                 <span>Lihat Website Live</span>
               </button>
+
+              {onLogout && (
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  aria-label="Kunci & Keluar Admin CMS"
+                  className="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-950/50 text-slate-700 dark:text-slate-200 hover:text-rose-700 dark:hover:text-rose-300 text-xs font-semibold flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span className="hidden xl:inline">Keluar</span>
+                </button>
+              )}
             </div>
           </div>
         </header>
@@ -1193,18 +1472,142 @@ export const AdminCmsDashboard: React.FC<AdminCmsDashboardProps> = ({
             </div>
           )}
 
-          {/* 9. EXPORT KODE PHP & MYSQL */}
+          {/* 9. DEPLOY CPANEL READY FOLDER (TANPA ZIP) + EXPORT KODE PHP & MYSQL */}
           {activeSection === 'php-mysql' && (
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
-              <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-                <div>
-                  <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
-                    Generator Source Code PHP 8 (PDO) &amp; Skema MySQL (`.sql`)
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
-                    Seluruh perubahan konten, artikel, prospek, dan rumus kalkulator otomatis ter-compile ke file SQL &amp; PHP di bawah ini.
-                  </p>
+            <div className="space-y-6">
+              <div
+                data-testid="cpanel-ready-folder-card"
+                className="rounded-2xl bg-[#0B1528] text-white border border-slate-800 p-6 space-y-5 shadow-md"
+              >
+                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+                  <div className="space-y-1.5">
+                    <div className="text-xs font-extrabold uppercase tracking-wider text-amber-400">
+                      Folder Produksi Siap Upload cPanel (Tanpa ZIP &amp; Tanpa Extract)
+                    </div>
+                    <h2 className="text-xl font-extrabold text-white">
+                      Folder <code className="text-amber-300 font-mono">cpanel-ready/</code> — Tinggal Upload ke cPanel
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+                      Seluruh hasil compile siap pakai tersimpan langsung di folder{' '}
+                      <code className="text-amber-300 font-mono">cpanel-ready/</code> (berisi{' '}
+                      <code className="text-amber-300 font-mono">server.mjs</code>, folder{' '}
+                      <code className="text-amber-300 font-mono">dist/</code>,{' '}
+                      <code className="text-amber-300 font-mono">database/</code>,{' '}
+                      <code className="text-amber-300 font-mono">package.json</code>, dan{' '}
+                      <code className="text-amber-300 font-mono">CARA_DEPLOY_CPANEL.txt</code>) tanpa perlu file ZIP atau extract di cPanel.
+                      {cpanelFolderAvailable && (
+                        <span className="block mt-1 text-emerald-300 font-semibold">
+                          Status folder siap upload: {cpanelFolderFiles.length} file (
+                          {(cpanelTotalBytes / (1024 * 1024)).toFixed(2)} MB) tersedia di{' '}
+                          <code className="font-mono">/cpanel-ready/</code>.
+                        </span>
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
+                    {cpanelFolderAvailable && (
+                      <button
+                        type="button"
+                        onClick={handleSaveCpanelFolderToDisk}
+                        disabled={isSavingFolder}
+                        data-testid="save-cpanel-folder-btn"
+                        className="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-extrabold text-xs sm:text-sm transition-colors shadow-md cursor-pointer"
+                      >
+                        <FolderOpen className="w-4 h-4" />
+                        <span>
+                          {isSavingFolder
+                            ? 'Menyimpan Folder...'
+                            : 'Simpan Folder ke Komputer'}
+                        </span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setCpanelFilesExpanded((prev) => !prev)}
+                      data-testid="toggle-cpanel-files-btn"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-3.5 rounded-xl border border-slate-600 hover:bg-slate-800 text-slate-100 font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+                    >
+                      <span>
+                        {cpanelFilesExpanded ? 'Sembunyikan Daftar File' : 'Lihat Daftar File'}
+                      </span>
+                      <ChevronDown
+                        className={`w-4 h-4 transition-transform ${
+                          cpanelFilesExpanded ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                  </div>
                 </div>
+
+                {folderSaveNotice && (
+                  <div
+                    data-testid="cpanel-folder-notice"
+                    className="p-3.5 rounded-xl bg-slate-900/90 border border-amber-500/40 text-xs text-amber-200 leading-relaxed"
+                  >
+                    {folderSaveNotice}
+                  </div>
+                )}
+
+                {cpanelFilesExpanded && (
+                  <div
+                    data-testid="cpanel-folder-files-list"
+                    className="rounded-xl bg-slate-950/80 border border-slate-800 p-4 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
+                      <span className="font-bold text-amber-300">
+                        Isi Folder: /cpanel-ready/ ({cpanelFolderFiles.length} file)
+                      </span>
+                      <span>Klik nama/tombol untuk unduh file satuan tanpa ZIP</span>
+                    </div>
+                    {cpanelFolderFiles.length === 0 ? (
+                      <div className="text-xs text-slate-400">
+                        Folder <code className="font-mono">cpanel-ready/</code> belum tersedia di environment ini.
+                      </div>
+                    ) : (
+                      <div className="max-h-72 overflow-y-auto divide-y divide-slate-800/80 pr-1">
+                        {cpanelFolderFiles.map((file) => (
+                          <div
+                            key={file.relativePath}
+                            className="py-2 flex items-center justify-between gap-3 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <div className="font-mono text-slate-100 truncate">
+                                {file.relativePath}
+                              </div>
+                              <div className="text-[11px] text-slate-400 font-mono-num">
+                                {(file.sizeBytes / 1024).toFixed(1)} KB
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadCpanelFile(file.relativePath)}
+                              disabled={downloadingRelPath === file.relativePath}
+                              className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold shrink-0 inline-flex items-center gap-1.5 cursor-pointer"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              <span>
+                                {downloadingRelPath === file.relativePath ? 'Mengunduh...' : 'Unduh'}
+                              </span>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-xs">
+                <div className="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                  <div>
+                    <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
+                      Generator Source Code PHP 8 (PDO) &amp; Skema MySQL (`.sql`)
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
+                      Alternatif jika hosting tidak mendukung Node.js App: seluruh data CMS otomatis ter-export ke file SQL &amp; PHP di bawah ini.
+                    </p>
+                  </div>
                 <div className="flex items-center gap-2.5 shrink-0">
                   <button
                     type="button"
@@ -1262,6 +1665,153 @@ export const AdminCmsDashboard: React.FC<AdminCmsDashboardProps> = ({
                     <code>{currentCodeArtifact.code}</code>
                   </pre>
                 </div>
+              </div>
+            </div>
+            </div>
+          )}
+
+          {/* 10. KEAMANAN & UBAH PASSWORD ADMIN */}
+          {activeSection === 'keamanan-admin' && (
+            <div className="max-w-2xl space-y-6" data-testid="admin-security-panel">
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-xs space-y-5">
+                <div className="flex items-start gap-3">
+                  <div className="w-11 h-11 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
+                    <KeyRound className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
+                      Pengaturan Username &amp; Password Admin CMS
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 mt-1">
+                      Halaman Admin CMS hanya dapat diakses langsung melalui URL <code className="font-mono font-bold text-amber-600 dark:text-amber-400">/admin</code> dan terlindungi oleh autentikasi server + MySQL.
+                    </p>
+                  </div>
+                </div>
+
+                {envLockedPassword && (
+                  <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-700 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2.5">
+                    <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                    <span>
+                      Variabel <code className="font-mono font-bold">ADMIN_PASSWORD</code> sedang aktif di Environment Variable server/cPanel sehingga mengunci perubahan password dari panel ini. Kosongkan <code className="font-mono font-bold">ADMIN_PASSWORD</code> jika ingin mengganti password dari sini.
+                    </span>
+                  </div>
+                )}
+
+                {pwdErrorMsg && (
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-xs text-rose-700 dark:text-rose-200 font-semibold"
+                  >
+                    {pwdErrorMsg}
+                  </div>
+                )}
+
+                {pwdSuccessMsg && (
+                  <div
+                    role="status"
+                    data-testid="admin-password-changed-banner"
+                    className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-700 text-xs text-emerald-800 dark:text-emerald-200 font-semibold flex items-center gap-2"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span>{pwdSuccessMsg}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleChangeAdminPassword} className="space-y-4">
+                  <div>
+                    <label
+                      htmlFor="security-admin-username"
+                      className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
+                    >
+                      Username Admin Login
+                    </label>
+                    <input
+                      id="security-admin-username"
+                      type="text"
+                      required
+                      minLength={4}
+                      maxLength={60}
+                      disabled={envLockedPassword}
+                      value={credUsername}
+                      onChange={(e) => setCredUsername(e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3.5 py-2.5 text-sm font-mono-num disabled:opacity-60 focus:border-amber-500 focus:outline-none"
+                    />
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
+                      Gunakan huruf kecil, angka, titik (.), garis bawah (_), atau tanda hubung (-).
+                    </p>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="security-current-password"
+                      className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
+                    >
+                      Password Saat Ini *
+                    </label>
+                    <input
+                      id="security-current-password"
+                      type="password"
+                      required
+                      disabled={envLockedPassword}
+                      autoComplete="current-password"
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder="Masukkan password admin saat ini"
+                      className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3.5 py-2.5 text-sm disabled:opacity-60 focus:border-amber-500 focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label
+                        htmlFor="security-new-password"
+                        className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
+                      >
+                        Password Baru (Min. 8 Karakter) *
+                      </label>
+                      <input
+                        id="security-new-password"
+                        type="password"
+                        required
+                        minLength={8}
+                        disabled={envLockedPassword}
+                        autoComplete="new-password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Minimal 8 karakter"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3.5 py-2.5 text-sm disabled:opacity-60 focus:border-amber-500 focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="security-confirm-password"
+                        className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1"
+                      >
+                        Ulangi Password Baru *
+                      </label>
+                      <input
+                        id="security-confirm-password"
+                        type="password"
+                        required
+                        minLength={8}
+                        disabled={envLockedPassword}
+                        autoComplete="new-password"
+                        value={confirmNewPassword}
+                        onChange={(e) => setConfirmNewPassword(e.target.value)}
+                        placeholder="Ulangi password baru"
+                        className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-slate-900 dark:text-white px-3.5 py-2.5 text-sm disabled:opacity-60 focus:border-amber-500 focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={isUpdatingPassword || envLockedPassword}
+                    className="w-full sm:w-auto px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-extrabold text-xs sm:text-sm cursor-pointer transition-colors"
+                  >
+                    {isUpdatingPassword ? 'Menyimpan...' : 'Simpan Username & Password Baru'}
+                  </button>
+                </form>
               </div>
             </div>
           )}
