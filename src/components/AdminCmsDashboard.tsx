@@ -1491,9 +1491,10 @@ export const AdminCmsDashboard: React.FC<AdminCmsDashboardProps> = ({
                       Seluruh hasil compile siap pakai tersimpan langsung di folder{' '}
                       <code className="text-amber-300 font-mono">cpanel-ready/</code> (berisi{' '}
                       <code className="text-amber-300 font-mono">server.mjs</code>, folder{' '}
-                      <code className="text-amber-300 font-mono">dist/</code>,{' '}
+                      <code className="text-amber-300 font-mono">public_web/</code>,{' '}
                       <code className="text-amber-300 font-mono">database/</code>,{' '}
-                      <code className="text-amber-300 font-mono">package.json</code>, dan{' '}
+                      <code className="text-amber-300 font-mono">package.json</code>,{' '}
+                      <code className="text-amber-300 font-mono">env.example.txt</code>, dan{' '}
                       <code className="text-amber-300 font-mono">CARA_DEPLOY_CPANEL.txt</code>) tanpa perlu file ZIP atau extract di cPanel.
                       {cpanelFolderAvailable && (
                         <span className="block mt-1 text-emerald-300 font-semibold">

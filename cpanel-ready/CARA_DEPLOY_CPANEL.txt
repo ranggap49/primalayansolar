@@ -13,9 +13,9 @@ tanpa perlu file ZIP dan tanpa perlu menjalankan build / terminal di cPanel.
    Pastikan struktur di dalam folder aplikasi Anda berisi:
    - server.mjs
    - package.json
-   - .env.example
+   - env.example.txt (dan .env.example jika Show Hidden Files aktif)
    - database/primasolar_mysql_setup.sql
-   - dist/ (beserta seluruh isinya)
+   - public_web/ (berisi index.html & seluruh aset hasil compile website)
 
 3. Buka menu "Setup Node.js App" di cPanel:
    - Node.js version         : pilih 20.x atau 22.x
@@ -24,7 +24,7 @@ tanpa perlu file ZIP dan tanpa perlu menjalankan build / terminal di cPanel.
    - Application URL         : pilih domain Anda
    - Application startup file: server.mjs
 
-4. Tambahkan Environment Variables di halaman Setup Node.js App (atau buat file .env):
+4. Tambahkan Environment Variables di halaman Setup Node.js App (lihat contoh di env.example.txt):
    DB_HOST=localhost
    DB_PORT=3306
    DB_NAME=nama_database_cpanel_anda

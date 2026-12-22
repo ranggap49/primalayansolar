@@ -1080,7 +1080,8 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path2.resolve(__dirname, "dist");
+    const publicWebDir = path2.resolve(__dirname, "public_web");
+    const distDir = fs2.existsSync(publicWebDir) ? publicWebDir : path2.resolve(__dirname, "dist");
     app.use(express.static(distDir));
     app.get("*", (_req, res) => {
       const indexFile = path2.join(distDir, "index.html");

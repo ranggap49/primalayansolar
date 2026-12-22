@@ -18,24 +18,24 @@ const REFERENCED_AISTUDIO_ASSETS = new Set([
 async function buildCpanelFolder() {
   const stagingRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'primasolar-cpanel-folder-'));
   const pkgDir = path.join(stagingRoot, 'cpanel-ready');
-  const distDir = path.join(pkgDir, 'dist');
+  // Use public_web/ (never dist/) so export tools / gitignore never exclude the compiled frontend
+  const webOutDir = path.join(pkgDir, 'public_web');
   fs.mkdirSync(pkgDir, { recursive: true });
 
   try {
-    // Remove legacy .zip bundle if it exists so only the uncompressed folder is distributed
     if (fs.existsSync(OLD_DOWNLOADS_ZIP)) {
       fs.rmSync(OLD_DOWNLOADS_ZIP, { force: true });
     }
 
-    // 1. Build Vite frontend directly into clean staging dist/
+    // 1. Build Vite frontend directly into clean staging public_web/
     execFileSync(
       path.join(ROOT_DIR, 'node_modules', '.bin', 'vite'),
-      ['build', '--outDir', distDir, '--emptyOutDir'],
+      ['build', '--outDir', webOutDir, '--emptyOutDir'],
       { cwd: ROOT_DIR, stdio: 'inherit' }
     );
 
-    // Prune unreferenced uploaded chat screenshots & any nested zip inside dist/downloads
-    const aistudioAssetsDir = path.join(distDir, 'assets', 'aistudio');
+    // Prune unreferenced uploaded chat screenshots & any nested zip inside public_web/downloads
+    const aistudioAssetsDir = path.join(webOutDir, 'assets', 'aistudio');
     if (fs.existsSync(aistudioAssetsDir)) {
       for (const file of fs.readdirSync(aistudioAssetsDir)) {
         if (!REFERENCED_AISTUDIO_ASSETS.has(file)) {
@@ -43,7 +43,7 @@ async function buildCpanelFolder() {
         }
       }
     }
-    const nestedZip = path.join(distDir, 'downloads', 'primasolar-cpanel-ready.zip');
+    const nestedZip = path.join(webOutDir, 'downloads', 'primasolar-cpanel-ready.zip');
     if (fs.existsSync(nestedZip)) {
       fs.rmSync(nestedZip, { force: true });
     }
@@ -78,8 +78,10 @@ async function buildCpanelFolder() {
     };
     fs.writeFileSync(path.join(pkgDir, 'package.json'), JSON.stringify(cpanelPkg, null, 2) + '\n');
 
-    // 4. Copy .env.example & database SQL schema
+    // 4. Copy .env.example (+ visible env.example.txt for cPanel File Manager) & database SQL schema
     fs.copyFileSync(path.join(ROOT_DIR, '.env.example'), path.join(pkgDir, '.env.example'));
+    fs.copyFileSync(path.join(ROOT_DIR, '.env.example'), path.join(pkgDir, 'env.example.txt'));
+
     const dbOutDir = path.join(pkgDir, 'database');
     fs.mkdirSync(dbOutDir, { recursive: true });
     fs.copyFileSync(
@@ -106,9 +108,9 @@ async function buildCpanelFolder() {
         '   Pastikan struktur di dalam folder aplikasi Anda berisi:',
         '   - server.mjs',
         '   - package.json',
-        '   - .env.example',
+        '   - env.example.txt (dan .env.example jika Show Hidden Files aktif)',
         '   - database/primasolar_mysql_setup.sql',
-        '   - dist/ (beserta seluruh isinya)',
+        '   - public_web/ (berisi index.html & seluruh aset hasil compile website)',
         '',
         '3. Buka menu "Setup Node.js App" di cPanel:',
         '   - Node.js version         : pilih 20.x atau 22.x',
@@ -117,7 +119,7 @@ async function buildCpanelFolder() {
         '   - Application URL         : pilih domain Anda',
         '   - Application startup file: server.mjs',
         '',
-        '4. Tambahkan Environment Variables di halaman Setup Node.js App (atau buat file .env):',
+        '4. Tambahkan Environment Variables di halaman Setup Node.js App (lihat contoh di env.example.txt):',
         '   DB_HOST=localhost',
         '   DB_PORT=3306',
         '   DB_NAME=nama_database_cpanel_anda',
