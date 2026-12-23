@@ -60,9 +60,9 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
     language: lang
   });
 
-  // Compute Sun X/Y coordinates along a scenic arc above the house roof
+  // Compute Sun X/Y coordinates along a scenic arc centered above the house roof (X=400)
   const normalizedDay = Math.max(0, Math.min(1, (hour - 6) / 12));
-  const sunX = 110 + normalizedDay * 480; // moves from X=110 (East) to X=590 (West)
+  const sunX = 140 + normalizedDay * 520; // moves from X=140 (East) to X=660 (West)
   const sunY = 210 - Math.sin(normalizedDay * Math.PI) * 145; // peaks at Y=65 at 12:00 noon
 
   const isDaytime = effectiveWeather !== 'malam' && telemetry.irradiancePercent > 0;
@@ -228,32 +228,32 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
 
               {/* Sun Trajectory Guide Arc */}
               <path
-                d="M 110 210 Q 350 -65 590 210"
+                d="M 140 210 Q 400 -65 660 210"
                 fill="none"
                 stroke={isDaytime ? 'rgba(255,255,255,0.58)' : 'rgba(255,255,255,0.16)'}
                 strokeWidth="1.5"
                 strokeDasharray="5 5"
               />
               <rect
-                x="76"
+                x="66"
                 y="214"
-                width="84"
+                width="86"
                 height="20"
                 rx="6"
                 fill={isDaytime ? 'rgba(12, 74, 110, 0.72)' : 'rgba(15, 23, 42, 0.55)'}
               />
-              <text x="118" y="228" textAnchor="middle" fill="#F8FAFC" fontSize="10.5" fontWeight="700">
+              <text x="109" y="228" textAnchor="middle" fill="#F8FAFC" fontSize="10.5" fontWeight="700">
                 {t('TIMUR (06:00)', 'EAST (06:00)')}
               </text>
               <rect
-                x="548"
+                x="616"
                 y="214"
                 width="88"
                 height="20"
                 rx="6"
                 fill={isDaytime ? 'rgba(12, 74, 110, 0.72)' : 'rgba(15, 23, 42, 0.55)'}
               />
-              <text x="592" y="228" textAnchor="middle" fill="#F8FAFC" fontSize="10.5" fontWeight="700">
+              <text x="660" y="228" textAnchor="middle" fill="#F8FAFC" fontSize="10.5" fontWeight="700">
                 {t('BARAT (18:00)', 'WEST (18:00)')}
               </text>
 
@@ -261,14 +261,14 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
               {isDaytime && animationConfig.sunRaysEnabled && (
                 <g>
                   <polygon
-                    points={`${sunX},${sunY} 225,215 445,215`}
+                    points={`${sunX},${sunY} 280,215 500,215`}
                     fill="url(#sunbeamCone)"
                   />
                   {/* Animated Photon Rays from Sun to Solar Panels */}
                   <line
                     x1={sunX}
                     y1={sunY}
-                    x2="265"
+                    x2="320"
                     y2="200"
                     stroke="#FDE047"
                     strokeWidth="2"
@@ -278,7 +278,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                   <line
                     x1={sunX}
                     y1={sunY}
-                    x2="335"
+                    x2="390"
                     y2="195"
                     stroke="#FACC15"
                     strokeWidth="2.5"
@@ -288,7 +288,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                   <line
                     x1={sunX}
                     y1={sunY}
-                    x2="405"
+                    x2="460"
                     y2="200"
                     stroke="#FDE047"
                     strokeWidth="2"
@@ -347,7 +347,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                 fill={isDaytime ? '#15803D' : '#091326'}
               />
               {isDaytime && (
-                <rect x="160" y="382" width="610" height="18" rx="4" fill="#64748B" opacity="0.82" />
+                <rect x="36" y="382" width="728" height="18" rx="4" fill="#64748B" opacity="0.82" />
               )}
               <line
                 x1="0"
@@ -358,11 +358,44 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                 strokeWidth="2"
               />
 
+              {/* NODE 5: JARINGAN PLN / GRID POWER POLE (Left Side) */}
+              <g
+                data-testid="sim-pln-grid-node"
+                transform="translate(36, 232)"
+                opacity={systemType === 'off-grid' ? 0.3 : 1}
+              >
+                <rect
+                  x="0"
+                  y="20"
+                  width="144"
+                  height="92"
+                  rx="10"
+                  fill="#0F172A"
+                  stroke={systemType === 'off-grid' ? '#475569' : '#A855F7'}
+                  strokeWidth="2"
+                />
+                <text x="72" y="45" textAnchor="middle" fill="#E2E8F0" fontSize="11" fontWeight="700">
+                  {t('JARINGAN PLN', 'PLN UTILITY GRID')}
+                </text>
+                <text x="72" y="65" textAnchor="middle" fill="#C084FC" fontSize="11" fontWeight="700">
+                  {systemType === 'off-grid'
+                    ? t('100% Terputus (Mandiri)', '100% Off-Grid (Standalone)')
+                    : telemetry.gridFlowKw >= 0
+                    ? `${t('Surplus', 'Export')} ${telemetry.gridFlowKw} kW`
+                    : `${t('Suplai PLN', 'Grid Import')} ${Math.abs(telemetry.gridFlowKw)} kW`}
+                </text>
+                <text x="72" y="85" textAnchor="middle" fill="#94A3B8" fontSize="9.5">
+                  {systemType === 'off-grid'
+                    ? t('Bebas Tagihan PLN', 'Zero Utility Bill')
+                    : 'Smart kWh Meter EXIM'}
+                </text>
+              </g>
+
               {/* MODERN BUILDING / HOUSE STRUCTURE */}
-              <g>
+              <g data-testid="sim-house-structure">
                 {/* Main House Body */}
                 <rect
-                  x="190"
+                  x="245"
                   y="222"
                   width="310"
                   height="160"
@@ -374,7 +407,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
 
                 {/* Architectural Roof Base */}
                 <polygon
-                  points="165,222 235,154 455,154 525,222"
+                  points="220,222 290,154 510,154 580,222"
                   fill={isDaytime ? '#334155' : '#0F172A'}
                   stroke={isDaytime ? '#94A3B8' : '#64748B'}
                   strokeWidth="2"
@@ -382,32 +415,32 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
 
                 {/* Tier-1 Monocrystalline Solar Panel Array on Roof */}
                 <polygon
-                  points="200,214 250,163 440,163 490,214"
+                  points="255,214 305,163 495,163 545,214"
                   fill="url(#solarPanelSurface)"
                   stroke={isDaytime ? '#FBBF24' : '#38BDF8'}
                   strokeWidth={isDaytime ? '2.5' : '1.5'}
                 />
 
                 {/* Solar Cell Grid Lines */}
-                <line x1="250" y1="214" x2="288" y2="163" stroke="#60A5FA" strokeWidth="1" opacity="0.55" />
-                <line x1="300" y1="214" x2="326" y2="163" stroke="#60A5FA" strokeWidth="1" opacity="0.55" />
-                <line x1="345" y1="214" x2="364" y2="163" stroke="#60A5FA" strokeWidth="1" opacity="0.55" />
-                <line x1="390" y1="214" x2="402" y2="163" stroke="#60A5FA" strokeWidth="1" opacity="0.55" />
-                <line x1="440" y1="214" x2="440" y2="163" stroke="#60A5FA" strokeWidth="1" opacity="0.55" />
-                <line x1="218" y1="196" x2="472" y2="196" stroke="#60A5FA" strokeWidth="1" opacity="0.55" />
-                <line x1="235" y1="178" x2="455" y2="178" stroke="#60A5FA" strokeWidth="1" opacity="0.55" />
+                <line x1="305" y1="214" x2="343" y2="163" stroke="#60A5FA" strokeWidth="1" opacity="0.55" />
+                <line x1="355" y1="214" x2="381" y2="163" stroke="#60A5FA" strokeWidth="1" opacity="0.55" />
+                <line x1="400" y1="214" x2="419" y2="163" stroke="#60A5FA" strokeWidth="1" opacity="0.55" />
+                <line x1="445" y1="214" x2="457" y2="163" stroke="#60A5FA" strokeWidth="1" opacity="0.55" />
+                <line x1="495" y1="214" x2="495" y2="163" stroke="#60A5FA" strokeWidth="1" opacity="0.55" />
+                <line x1="273" y1="196" x2="527" y2="196" stroke="#60A5FA" strokeWidth="1" opacity="0.55" />
+                <line x1="290" y1="178" x2="510" y2="178" stroke="#60A5FA" strokeWidth="1" opacity="0.55" />
 
                 {/* Sunlit Panel Glow Overlay */}
                 {isDaytime && (
                   <polygon
-                    points="200,214 250,163 440,163 490,214"
+                    points="255,214 305,163 495,163 545,214"
                     fill="url(#panelActiveGlow)"
                     opacity={telemetry.irradiancePercent / 140}
                   />
                 )}
 
                 {/* Label above Solar Array */}
-                <g transform="translate(260, 124)">
+                <g transform="translate(315, 124)">
                   <rect width="175" height="28" rx="6" fill="#0F172A" stroke="#F59E0B" strokeWidth="1.5" />
                   <text x="87" y="18" textAnchor="middle" fill="#FDE68A" fontSize="11" fontWeight="700">
                     {t('PANEL SURYA:', 'SOLAR ARRAY:')} {telemetry.pvGenerationKw} kW
@@ -415,7 +448,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                 </g>
 
                 {/* NODE 2: SMART INVERTER BOX (Inside utility zone) */}
-                <g transform="translate(212, 244)">
+                <g transform="translate(267, 244)">
                   <rect
                     width="82"
                     height="60"
@@ -436,7 +469,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                 </g>
 
                 {/* NODE 3: HOME / OFFICE APPLIANCES (Lit Windows) */}
-                <g transform="translate(365, 242)">
+                <g transform="translate(420, 242)">
                   <rect
                     width="112"
                     height="64"
@@ -458,7 +491,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                 </g>
 
                 {/* NODE 4: LITHIUM BATTERY STORAGE (Shown active for Hybrid & Off-Grid) */}
-                <g transform="translate(212, 318)" opacity={systemType === 'on-grid' ? 0.35 : 1}>
+                <g transform="translate(267, 318)" opacity={systemType === 'on-grid' ? 0.35 : 1}>
                   <rect
                     width="135"
                     height="44"
@@ -484,39 +517,10 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                 </g>
               </g>
 
-              {/* NODE 5: JARINGAN PLN / GRID POWER POLE (Right Side) */}
-              <g transform="translate(615, 224)" opacity={systemType === 'off-grid' ? 0.3 : 1}>
-                <rect
-                  x="0"
-                  y="20"
-                  width="138"
-                  height="92"
-                  rx="10"
-                  fill="#0F172A"
-                  stroke={systemType === 'off-grid' ? '#475569' : '#A855F7'}
-                  strokeWidth="2"
-                />
-                <text x="69" y="45" textAnchor="middle" fill="#E2E8F0" fontSize="11" fontWeight="700">
-                  {t('JARINGAN PLN', 'PLN UTILITY GRID')}
-                </text>
-                <text x="69" y="65" textAnchor="middle" fill="#C084FC" fontSize="11" fontWeight="700">
-                  {systemType === 'off-grid'
-                    ? t('100% Terputus (Mandiri)', '100% Off-Grid (Standalone)')
-                    : telemetry.gridFlowKw >= 0
-                    ? `${t('Surplus', 'Export')} ${telemetry.gridFlowKw} kW`
-                    : `${t('Suplai PLN', 'Grid Import')} ${Math.abs(telemetry.gridFlowKw)} kW`}
-                </text>
-                <text x="69" y="85" textAnchor="middle" fill="#94A3B8" fontSize="9.5">
-                  {systemType === 'off-grid'
-                    ? t('Bebas Tagihan PLN', 'Zero Utility Bill')
-                    : 'Smart kWh Meter EXIM'}
-                </text>
-              </g>
-
               {/* ANIMATED ENERGY POWER FLOW CABLES */}
               {/* 1. Cable: Solar Roof Panel -> Inverter (DC Gold) */}
               <path
-                d="M 285 214 L 253 244"
+                d="M 340 214 L 308 244"
                 fill="none"
                 stroke="#334155"
                 strokeWidth="5"
@@ -524,7 +528,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
               />
               {isDaytime && (
                 <path
-                  d="M 285 214 L 253 244"
+                  d="M 340 214 L 308 244"
                   fill="none"
                   stroke="#FBBF24"
                   strokeWidth="4"
@@ -535,7 +539,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
 
               {/* 2. Cable: Inverter -> Home Load (AC Emerald Green) */}
               <path
-                d="M 294 274 L 365 274"
+                d="M 349 274 L 420 274"
                 fill="none"
                 stroke="#334155"
                 strokeWidth="5"
@@ -543,7 +547,7 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
               />
               {(isDaytime || systemType !== 'on-grid') && (
                 <path
-                  d="M 294 274 L 365 274"
+                  d="M 349 274 L 420 274"
                   fill="none"
                   stroke="#10B981"
                   strokeWidth="4"
@@ -556,14 +560,14 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
               {systemType !== 'on-grid' && (
                 <>
                   <path
-                    d="M 253 304 L 253 318"
+                    d="M 308 304 L 308 318"
                     fill="none"
                     stroke="#334155"
                     strokeWidth="5"
                     strokeLinecap="round"
                   />
                   <path
-                    d={telemetry.batteryFlowKw >= 0 ? 'M 253 304 L 253 318' : 'M 253 318 L 253 304'}
+                    d={telemetry.batteryFlowKw >= 0 ? 'M 308 304 L 308 318' : 'M 308 318 L 308 304'}
                     fill="none"
                     stroke="#38BDF8"
                     strokeWidth="4"
@@ -573,18 +577,18 @@ export const SolarEnergySimulation: React.FC<SolarEnergySimulationProps> = ({
                 </>
               )}
 
-              {/* 4. Cable: Home/Inverter <-> PLN Grid */}
+              {/* 4. Cable: Left PLN Grid <-> Inverter */}
               {systemType !== 'off-grid' && (
                 <>
                   <path
-                    d="M 477 274 L 615 274"
+                    d="M 180 274 L 267 274"
                     fill="none"
                     stroke="#334155"
                     strokeWidth="4"
                     strokeLinecap="round"
                   />
                   <path
-                    d={telemetry.gridFlowKw >= 0 ? 'M 477 274 L 615 274' : 'M 615 274 L 477 274'}
+                    d={telemetry.gridFlowKw >= 0 ? 'M 267 274 L 180 274' : 'M 180 274 L 267 274'}
                     fill="none"
                     stroke={telemetry.gridFlowKw >= 0 ? '#34D399' : '#C084FC'}
                     strokeWidth="3.5"

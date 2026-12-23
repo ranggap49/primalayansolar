@@ -696,7 +696,7 @@ function AppShell() {
                       activePage === item.id ? 'text-amber-400 font-bold' : ''
                     }`}
                   >
-                    {lang === 'en' ? item.labelEn : item.labelId} ({item.originalPath})
+                    {lang === 'en' ? item.labelEn : item.labelId}
                   </button>
                 </li>
               ))}

@@ -90,7 +90,7 @@ test('initialData uses new central WhatsApp +62 896-8426-8209, includes brandPar
   assert.equal(initialDataSource.includes('6289610003384'), false);
 });
 
-test('DEFAULT_BRAND_PARTNERS references uploaded Canon, Lenovo, ASUS, and MSI logos directly', () => {
+test('DEFAULT_BRAND_PARTNERS references uploaded Canon, Lenovo, ASUS, MSI, LONGi, Sungrow, and Trina logos directly', () => {
   const byId = new Map(DEFAULT_BRAND_PARTNERS.map((b) => [b.id, b]));
   assert.equal(
     byId.get('brand-canon')?.logoUrl,
@@ -107,6 +107,18 @@ test('DEFAULT_BRAND_PARTNERS references uploaded Canon, Lenovo, ASUS, and MSI lo
   assert.equal(
     byId.get('brand-msi')?.logoUrl,
     '/assets/aistudio/Logo_MSI_bd3df1cd.jpg'
+  );
+  assert.equal(
+    byId.get('brand-longi')?.logoUrl,
+    '/assets/aistudio/longi_924edb38.png'
+  );
+  assert.equal(
+    byId.get('brand-sungrow')?.logoUrl,
+    '/assets/aistudio/sungrow-logo-1024x133_3228f145.webp'
+  );
+  assert.equal(
+    byId.get('brand-trina')?.logoUrl,
+    '/assets/aistudio/Trina_Solar_logo.svg_a4f99a06.webp'
   );
 });
 

@@ -46,7 +46,7 @@ export const DEFAULT_BRAND_PARTNERS: BrandPartnerItem[] = [
     name: 'LONGi Solar',
     roleId: 'Tier-1 Monocrystalline PV Module',
     roleEn: 'Tier-1 Monocrystalline PV Module',
-    logoUrl: '',
+    logoUrl: '/assets/aistudio/longi_924edb38.png',
     fallbackBrandKey: 'longi'
   },
   {
@@ -62,7 +62,7 @@ export const DEFAULT_BRAND_PARTNERS: BrandPartnerItem[] = [
     name: 'Sungrow',
     roleId: 'Industrial & Hybrid Solar Inverter',
     roleEn: 'Industrial & Hybrid Solar Inverter',
-    logoUrl: '',
+    logoUrl: '/assets/aistudio/sungrow-logo-1024x133_3228f145.webp',
     fallbackBrandKey: 'sungrow'
   },
   {
@@ -70,7 +70,7 @@ export const DEFAULT_BRAND_PARTNERS: BrandPartnerItem[] = [
     name: 'Trina Solar',
     roleId: 'BloombergNEF Tier-1 Solar Module',
     roleEn: 'BloombergNEF Tier-1 Solar Module',
-    logoUrl: '',
+    logoUrl: '/assets/aistudio/Trina_Solar_logo.svg_a4f99a06.webp',
     fallbackBrandKey: 'trina'
   }
 ];
@@ -259,6 +259,19 @@ export function migrateLegacyCmsState(parsed: Partial<AppCmsState>): Partial<App
       ...next.siteCopyEn,
       'contact.hq.waButton': `Chat Head Office WhatsApp (${DEFAULT_CENTRAL_WHATSAPP_DISPLAY})`
     };
+  }
+
+  if (Array.isArray(next.brandPartners)) {
+    const defaultLogoById = new Map(
+      DEFAULT_BRAND_PARTNERS.filter((b) => Boolean(b.logoUrl)).map((b) => [b.id, b.logoUrl || ''])
+    );
+    next.brandPartners = next.brandPartners.map((b) => {
+      const upgradedLogo = defaultLogoById.get(b.id);
+      if (upgradedLogo && (!b.logoUrl || !b.logoUrl.trim())) {
+        return { ...b, logoUrl: upgradedLogo };
+      }
+      return b;
+    });
   }
 
   return next;

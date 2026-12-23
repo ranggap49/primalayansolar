@@ -1,0 +1,13 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/primasolar/primalayansolarenergi
+    - /bin/mkdir -p "$DEPLOYPATH" "$DEPLOYPATH/database" "$DEPLOYPATH/public_web" "$DEPLOYPATH/tmp"
+    - /bin/cp -f cpanel-ready/server.mjs "$DEPLOYPATH/server.mjs"
+    - /bin/cp -f cpanel-ready/package.json "$DEPLOYPATH/package.json"
+    - /bin/cp -f cpanel-ready/env.example.txt "$DEPLOYPATH/env.example.txt"
+    - /bin/cp -f cpanel-ready/CARA_DEPLOY_CPANEL.txt "$DEPLOYPATH/CARA_DEPLOY_CPANEL.txt"
+    - /bin/cp -Rf cpanel-ready/database/. "$DEPLOYPATH/database/"
+    - /bin/rm -rf "$DEPLOYPATH/public_web"/*
+    - /bin/cp -Rf cpanel-ready/public_web/. "$DEPLOYPATH/public_web/"
+    - /bin/touch "$DEPLOYPATH/tmp/restart.txt"

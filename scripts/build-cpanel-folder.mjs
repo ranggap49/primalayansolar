@@ -12,7 +12,10 @@ const REFERENCED_AISTUDIO_ASSETS = new Set([
   'CANON_AUTHORISED_DISTRIBUTOR_1_1_RGB_f5b4a9ee.png',
   'Logo_Lenovo_207e2c84.jpg',
   'Logo_ASUS_6d4c800b.jpg',
-  'Logo_MSI_bd3df1cd.jpg'
+  'Logo_MSI_bd3df1cd.jpg',
+  'Trina_Solar_logo.svg_a4f99a06.webp',
+  'sungrow-logo-1024x133_3228f145.webp',
+  'longi_924edb38.png'
 ]);
 
 async function buildCpanelFolder() {
@@ -78,9 +81,13 @@ async function buildCpanelFolder() {
     };
     fs.writeFileSync(path.join(pkgDir, 'package.json'), JSON.stringify(cpanelPkg, null, 2) + '\n');
 
-    // 4. Copy .env.example (+ visible env.example.txt for cPanel File Manager) & database SQL schema
+    // 4. Copy .env.example (+ visible env.example.txt) & generate .gitignore + database SQL schema
     fs.copyFileSync(path.join(ROOT_DIR, '.env.example'), path.join(pkgDir, '.env.example'));
     fs.copyFileSync(path.join(ROOT_DIR, '.env.example'), path.join(pkgDir, 'env.example.txt'));
+    fs.writeFileSync(
+      path.join(pkgDir, '.gitignore'),
+      ['node_modules/', '.env', '.env.local', 'tmp/', '*.log', ''].join('\n')
+    );
 
     const dbOutDir = path.join(pkgDir, 'database');
     fs.mkdirSync(dbOutDir, { recursive: true });
